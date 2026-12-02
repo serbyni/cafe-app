@@ -1,7 +1,13 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { CoffeeFallback } from "@/components/home/coffee-fallback";
+import { CoffeeVisual } from "@/components/home/coffee-visual";
+import { Magnetic } from "@/components/home/magnetic";
+import { SplitWords } from "@/components/home/split-words";
+import { TiltCard } from "@/components/home/tilt-card";
 import { Icon } from "@/components/ui/icon";
+import { isRtl } from "@/i18n/config";
 import type { CafePalette } from "@/lib/cafes/theme";
 import { mediaUrl } from "@/lib/media/config";
 import type { PublicMenuItem } from "@/lib/menu/public";
@@ -9,8 +15,11 @@ import { formatPrice } from "@/lib/menu/schema";
 import type { Website, WebsiteImage, WebsiteSection } from "@/lib/website/schema";
 
 /*
- * Sections of the café website (published document from the owner's Website editor).
- * Layout follows the Stitch landing page: phone-first, two columns from md.
+ * Sections of the café website (published document from the owner's Website editor), with the
+ * café home's motion: split headline + 3D coffee hero, a parallax photo band, a "how it works"
+ * line that draws itself, a quote that fills in as you scroll, a horizontal gallery, tilting
+ * specialty cards. Motion is CSS-first (scroll-driven) and still under reduced motion; café
+ * colours are runtime values, so they are inline styles.
  */
 
 type Section<T extends WebsiteSection["type"]> = Extract<WebsiteSection, { type: T }>;
@@ -61,73 +70,180 @@ function Eyebrow({
   );
 }
 
+/** Section heading: eyebrow + big title, rising into view. */
+function Heading({
+  icon,
+  eyebrow,
+  title,
+  c,
+  center = false,
+}: {
+  icon: string;
+  eyebrow: string;
+  title: string;
+  c: CafePalette;
+  center?: boolean;
+}) {
+  return (
+    <div className={`flex reveal flex-col gap-sm ${center ? "items-center text-center" : ""}`}>
+      <Eyebrow icon={icon} title={title} c={c}>
+        {eyebrow}
+      </Eyebrow>
+      <h2 className="text-display-lg" style={{ color: c.primary }}>
+        {title}
+      </h2>
+    </div>
+  );
+}
+
+/** Curved divider in the colour of the section it leads into. */
+export function Wave({ color, flip = false }: { color: string; flip?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1440 80"
+      preserveAspectRatio="none"
+      className={`block h-12 w-full md:h-20 ${flip ? "rotate-180" : ""}`}
+    >
+      <path
+        d="M0 40 C 240 90 480 0 720 30 C 960 60 1200 10 1440 40 L1440 80 L0 80 Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
+
 export async function Hero({
   hero,
   c,
   phone,
+  name,
+  featured = [],
+  currency = "",
 }: {
   hero: Website["hero"];
   c: CafePalette;
   phone: string | null;
+  name: string;
+  featured?: PublicMenuItem[];
+  currency?: string;
 }) {
-  const t = await getTranslations("home");
+  const [t, locale] = await Promise.all([getTranslations("home"), getLocale()]);
   const soft: CSSProperties = { backgroundColor: c.container, color: c.onContainer };
+  const words = hero.title.split(/\s+/).filter(Boolean).length;
+  const after = (n: number) => ({
+    animationDelay: `calc(var(--intro-wait) + ${words * 70 + n * 120}ms)`,
+  });
   return (
-    <section
-      className={`${container} grid grid-cols-1 items-center gap-lg py-lg md:grid-cols-2 md:py-xl`}
-    >
-      <div className="flex flex-col gap-md">
-        {hero.badge ? (
-          <p className="w-fit rounded-full px-sm py-xs text-label-sm uppercase" style={soft}>
-            {hero.badge}
-          </p>
-        ) : null}
-        <h1 className="text-display-lg" style={{ color: c.primary }}>
-          {hero.title}
-        </h1>
-        {hero.subtitle ? (
-          <p className="text-body-lg text-on-surface-variant">{hero.subtitle}</p>
-        ) : null}
-        <div className="flex flex-wrap gap-sm">
-          <Link
-            href="/menu"
-            className="inline-flex flex-1 items-center justify-center gap-xs rounded-full px-lg py-sm font-semibold shadow-sm sm:flex-none"
-            style={{ backgroundColor: c.primary, color: c.onPrimary }}
-          >
-            <Icon name="menu_book" className="text-icon-lg" /> {t("viewMenu")}
-          </Link>
-          {phone ? (
-            <a
-              href={`tel:${phone}`}
-              className="inline-flex flex-1 items-center justify-center gap-xs rounded-full px-lg py-sm font-semibold sm:flex-none"
-              style={soft}
+    <section id="hero" className="relative isolate overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 -left-32 -z-10 h-120 w-120 rounded-full opacity-60 blur-3xl motion-safe:animate-drift"
+        style={{ backgroundColor: c.container }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 -bottom-40 -z-10 h-120 w-120 rounded-full opacity-50 blur-3xl motion-safe:animate-drift"
+        style={{ backgroundColor: c.variant, animationDelay: "-8s" }}
+      />
+      <div
+        className={`${container} grid min-h-svh grid-cols-1 content-center items-center gap-xl py-xl md:grid-cols-2`}
+      >
+        <div className="flex flex-col gap-lg">
+          {hero.badge ? (
+            <p
+              className="w-fit rounded-full px-md py-xs text-label-sm uppercase motion-safe:animate-pop"
+              style={{ ...soft, animationDelay: "var(--intro-wait)" }}
             >
-              <Icon name="call" className="text-icon-lg" /> {t("callUs")}
-            </a>
+              {hero.badge}
+            </p>
           ) : null}
+          <h1 className="text-display-lg md:text-hero" style={{ color: c.primary }}>
+            <SplitWords text={hero.title} start={80} />
+          </h1>
+          {hero.subtitle ? (
+            <p className="max-w-card-md text-body-lg text-on-surface-variant">{hero.subtitle}</p>
+          ) : null}
+          <div className="flex flex-col gap-sm sm:flex-row sm:flex-wrap">
+            <span className="flex motion-safe:animate-pop" style={after(0)}>
+              <Magnetic className="flex w-full">
+                <Link
+                  href="/menu"
+                  className="inline-flex w-full items-center justify-center gap-xs rounded-full px-xl py-md text-body-lg font-semibold whitespace-nowrap shadow-card-warm transition-transform hover:scale-105"
+                  style={{ backgroundColor: c.primary, color: c.onPrimary }}
+                >
+                  <Icon name="menu_book" className="text-icon-xl" /> {t("viewMenu")}
+                </Link>
+              </Magnetic>
+            </span>
+            {phone ? (
+              <span className="flex motion-safe:animate-pop" style={after(1)}>
+                <a
+                  href={`tel:${phone}`}
+                  className="inline-flex w-full items-center justify-center gap-xs rounded-full px-xl py-md text-body-lg font-semibold whitespace-nowrap transition-transform hover:scale-105"
+                  style={soft}
+                >
+                  <Icon name="call" className="text-icon-xl" /> {t("callUs")}
+                </a>
+              </span>
+            ) : null}
+          </div>
         </div>
-        {hero.highlights.length ? (
-          <ul className="flex flex-wrap gap-xs">
-            {hero.highlights.map((h) => (
-              <li
-                key={`${h.icon}-${h.label}`}
-                className="inline-flex items-center gap-xs rounded-full bg-surface-container-low px-sm py-xs text-body-sm text-on-surface-variant"
-              >
-                <span className="flex" style={{ color: c.primary }}>
-                  <Icon name={h.icon} className="text-icon-md" />
-                </span>
-                {h.label}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <div className="motion-safe:animate-pop" style={after(0)}>
+          <CoffeeVisual
+            colors={{
+              primary: c.primary,
+              onPrimary: c.onPrimary,
+              container: c.container,
+              surface: c.surface,
+              variant: c.variant,
+            }}
+            card={{
+              title: name,
+              label: t("sceneMenu"),
+              items: featured.slice(0, 4).map((i) => ({
+                name: i.name,
+                price: formatPrice(i.price, currency),
+              })),
+            }}
+            rtl={isRtl(locale)}
+            label={t("sceneAlt")}
+          >
+            <CoffeeFallback c={c} />
+          </CoffeeVisual>
+        </div>
       </div>
-      {hero.image ? (
-        <Photo
-          image={hero.image}
-          priority
-          className="aspect-video w-full rounded-2xl shadow-card-warm md:aspect-square"
-        />
+    </section>
+  );
+}
+
+/** The owner's hero photo, full width with parallax, under a café-colour veil. */
+export function PhotoBand({
+  image,
+  text,
+  c,
+}: {
+  image: WebsiteImage;
+  text: string;
+  c: CafePalette;
+}) {
+  return (
+    <section className="relative isolate flex h-96 items-end overflow-hidden md:h-120">
+      <Photo image={image} className="absolute inset-0 -z-20 h-full w-full parallax" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10"
+        style={{
+          backgroundImage: `linear-gradient(to top, ${c.primary}e6, ${c.primary}33 55%, transparent)`,
+        }}
+      />
+      {text ? (
+        <p
+          className={`${container} reveal pb-xl text-headline-md md:text-display-lg`}
+          style={{ color: c.onPrimary }}
+        >
+          {text}
+        </p>
       ) : null}
     </section>
   );
@@ -142,34 +258,51 @@ const STEPS = [
 export async function HowItWorks({ s, c }: { s: Section<"how_it_works">; c: CafePalette }) {
   const t = await getTranslations("home");
   return (
-    <section className={`${container} py-lg`}>
-      <div className="flex flex-col gap-md rounded-2xl bg-surface-container-low p-lg md:p-xl">
-        <Eyebrow icon="qr_code_2" title={s.title} c={c}>
-          {t("eyebrowHow")}
-        </Eyebrow>
-        <h2 className="text-headline-md" style={{ color: c.primary }}>
-          {s.title}
-        </h2>
-        {s.text ? <p className="text-body-md text-on-surface-variant">{s.text}</p> : null}
-        <ol className="grid grid-cols-1 gap-sm md:grid-cols-3">
+    <section className={`${container} flex flex-col gap-xl py-section`}>
+      <div className="flex flex-col gap-sm">
+        <Heading icon="qr_code_2" eyebrow={t("eyebrowHow")} title={s.title} c={c} center />
+        {s.text ? (
+          <p className="mx-auto max-w-card-md reveal text-center text-body-lg text-on-surface-variant">
+            {s.text}
+          </p>
+        ) : null}
+      </div>
+      <div className="relative">
+        {/* The line that joins the steps draws itself as the section scrolls by. */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1000 40"
+          preserveAspectRatio="none"
+          className="absolute inset-x-0 top-12 hidden h-10 w-full md:block"
+        >
+          <path
+            d="M120 20 C 320 -10 460 50 500 20 C 560 -10 700 50 880 20"
+            pathLength={1}
+            fill="none"
+            stroke={c.primary}
+            strokeWidth="3"
+            strokeLinecap="round"
+            className="draw"
+          />
+        </svg>
+        <ol className="relative grid grid-cols-1 gap-xl md:grid-cols-3">
           {STEPS.map((step, i) => (
-            <li
-              key={step.icon}
-              className="flex items-start gap-md rounded-xl bg-surface-container-lowest p-md shadow-sm"
-            >
+            <li key={step.icon} className="flex reveal flex-col items-center gap-sm text-center">
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-                style={{ backgroundColor: c.container, color: c.onContainer }}
+                className="relative flex h-24 w-24 items-center justify-center rounded-full shadow-card-warm"
+                style={{ backgroundColor: c.primary, color: c.onPrimary }}
               >
-                <Icon name={step.icon} className="text-icon-lg" />
+                <Icon name={step.icon} className="text-icon-3xl" />
+                <span
+                  className="absolute -top-xs -right-xs flex h-8 w-8 items-center justify-center rounded-full text-body-sm font-bold"
+                  style={{ backgroundColor: c.container, color: c.onContainer }}
+                >
+                  {i + 1}
+                </span>
               </span>
-              <span>
-                <span className="block font-semibold text-on-surface">
-                  {i + 1}. {t(`step${step.key}Title`)}
-                </span>
-                <span className="block text-body-sm text-on-surface-variant">
-                  {t(`step${step.key}Text`)}
-                </span>
+              <span className="text-headline-md text-on-surface">{t(`step${step.key}Title`)}</span>
+              <span className="max-w-card-sm text-body-md text-on-surface-variant">
+                {t(`step${step.key}Text`)}
               </span>
             </li>
           ))}
@@ -182,55 +315,66 @@ export async function HowItWorks({ s, c }: { s: Section<"how_it_works">; c: Cafe
 export async function Story({ s, c }: { s: Section<"story">; c: CafePalette }) {
   const t = await getTranslations("home");
   return (
-    <section className={`${container} grid grid-cols-1 items-start gap-lg py-lg md:grid-cols-2`}>
-      {s.image ? (
-        <Photo
-          image={s.image}
-          className="aspect-video w-full rounded-2xl shadow-card-warm md:aspect-square"
-        />
-      ) : null}
-      <div className={`flex flex-col gap-md ${s.image ? "" : "md:col-span-2"}`}>
-        <Eyebrow icon="auto_stories" title={s.title} c={c}>
-          {t("eyebrowStory")}
-        </Eyebrow>
-        <h2 className="text-headline-md" style={{ color: c.primary }}>
-          {s.title}
-        </h2>
-        <p className="text-body-md whitespace-pre-line text-on-surface-variant">{s.text}</p>
-        {s.points.length ? (
-          <ul className="flex flex-col gap-sm">
-            {s.points.map((p) => (
-              <li
-                key={p.title}
-                className="flex items-start gap-sm rounded-xl bg-surface-container-lowest p-md shadow-sm"
-              >
-                <span className="flex" style={{ color: c.primary }}>
-                  <Icon name="check_circle" className="text-icon-lg" />
-                </span>
-                <span>
-                  <span className="block font-semibold text-on-surface">{p.title}</span>
-                  {p.text ? (
-                    <span className="block text-body-sm text-on-surface-variant">{p.text}</span>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
+    <section style={{ backgroundColor: c.surface }}>
+      <div
+        className={`${container} grid grid-cols-1 items-center gap-xl py-section md:grid-cols-2`}
+      >
+        {s.image ? (
+          <div className="relative reveal overflow-hidden rounded-3xl shadow-card-warm">
+            <Photo image={s.image} className="aspect-video w-full parallax md:aspect-square" />
+          </div>
         ) : null}
-        {s.quote ? (
-          <figure
-            className="rounded-xl border-s-4 bg-surface-container p-md"
-            style={{ borderColor: c.primary }}
-          >
-            <blockquote className="text-body-md text-on-surface italic">“{s.quote}”</blockquote>
-            {s.quoteAuthor ? (
-              <figcaption className="mt-xs text-body-sm font-semibold" style={{ color: c.primary }}>
-                {s.quoteAuthor}
-              </figcaption>
-            ) : null}
-          </figure>
-        ) : null}
+        <div className={`flex flex-col gap-lg ${s.image ? "" : "md:col-span-2"}`}>
+          <Heading icon="auto_stories" eyebrow={t("eyebrowStory")} title={s.title} c={c} />
+          <p className="reveal text-body-lg whitespace-pre-line text-on-surface-variant">
+            {s.text}
+          </p>
+          {s.points.length ? (
+            <ul className="grid grid-cols-1 gap-sm sm:grid-cols-2">
+              {s.points.map((p) => (
+                <li key={p.title} className="reveal">
+                  <TiltCard className="h-full rounded-2xl bg-surface-container-lowest p-md shadow-sm">
+                    <span className="flex items-start gap-sm">
+                      <span className="flex" style={{ color: c.primary }}>
+                        <Icon name="check_circle" className="text-icon-xl" />
+                      </span>
+                      <span>
+                        <span className="block font-semibold text-on-surface">{p.title}</span>
+                        {p.text ? (
+                          <span className="block text-body-sm text-on-surface-variant">
+                            {p.text}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </TiltCard>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       </div>
+      {s.quote ? (
+        <figure className={`${container} pb-section text-center`}>
+          <blockquote className="text-headline-md md:text-display-lg" style={{ color: c.primary }}>
+            {/* Each word fills with colour as the quote scrolls through. */}“
+            {s.quote
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((w, i) => (
+                <span key={i} className="ink">
+                  {w}{" "}
+                </span>
+              ))}
+            ”
+          </blockquote>
+          {s.quoteAuthor ? (
+            <figcaption className="mt-md reveal text-body-lg font-semibold text-on-surface-variant">
+              — {s.quoteAuthor}
+            </figcaption>
+          ) : null}
+        </figure>
+      ) : null}
     </section>
   );
 }
@@ -238,20 +382,29 @@ export async function Story({ s, c }: { s: Section<"story">; c: CafePalette }) {
 export async function Gallery({ s, c }: { s: Section<"gallery">; c: CafePalette }) {
   const t = await getTranslations("home");
   return (
-    <section className={`${container} flex flex-col gap-md py-lg`}>
-      <Eyebrow icon="photo_library" title={s.title} c={c}>
-        {t("eyebrowGallery")}
-      </Eyebrow>
-      <h2 className="text-headline-md" style={{ color: c.primary }}>
-        {s.title}
-      </h2>
-      <ul className="grid grid-cols-2 gap-sm md:grid-cols-4">
-        {s.images.map((img) => (
-          <li key={img.path}>
-            <Photo image={img} className="aspect-square w-full rounded-xl" />
-          </li>
-        ))}
-      </ul>
+    // Wide screens: pinned while vertical scroll slides the photos sideways (gallery-* utilities).
+    <section
+      className="gallery-pin"
+      style={{ "--pin-h": `${120 + s.images.length * 30}vh` } as CSSProperties}
+    >
+      <div className="gallery-stage flex flex-col gap-lg py-section">
+        <div className={container}>
+          <Heading icon="photo_library" eyebrow={t("eyebrowGallery")} title={s.title} c={c} />
+        </div>
+        <ul className="flex gallery-track snap-x snap-mandatory gap-md overflow-x-auto px-gutter pb-sm md:w-max md:px-container-margin-desktop">
+          {s.images.map((img) => (
+            <li
+              key={img.path}
+              className="group relative w-4/5 shrink-0 snap-center overflow-hidden rounded-3xl shadow-card-warm md:w-96"
+            >
+              <Photo
+                image={img}
+                className="aspect-portrait w-full transition-transform duration-700 group-hover:scale-110 motion-reduce:transition-none"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -270,66 +423,60 @@ export async function Specialties({
 }) {
   const t = await getTranslations("home");
   return (
-    <section className={`${container} flex flex-col gap-md py-lg`}>
-      <Eyebrow icon="stars" title={s.title} c={c}>
-        {t("eyebrowSpecialties")}
-      </Eyebrow>
-      <h2 className="text-headline-md" style={{ color: c.primary }}>
-        {s.title}
-      </h2>
-      {s.text ? <p className="text-body-md text-on-surface-variant">{s.text}</p> : null}
-      <ul className="grid grid-cols-1 gap-sm sm:grid-cols-2 lg:grid-cols-4">
+    <section className={`${container} flex flex-col gap-lg py-section`}>
+      <Heading icon="stars" eyebrow={t("eyebrowSpecialties")} title={s.title} c={c} />
+      {s.text ? <p className="reveal text-body-lg text-on-surface-variant">{s.text}</p> : null}
+      <ul className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-4">
         {items.map((i) => (
-          <li
-            key={i.id}
-            className={`flex gap-md rounded-2xl bg-surface-container-lowest p-sm shadow-sm lg:flex-col ${i.isAvailable ? "" : "opacity-70"}`}
-          >
-            <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl lg:aspect-square lg:h-auto lg:w-full">
-              {i.image ? (
-                <Photo
-                  image={{ path: i.image.path, alt: i.image.alt || i.name }}
-                  className={`absolute inset-0 h-full w-full ${i.isAvailable ? "" : "grayscale"}`}
-                />
-              ) : (
+          <li key={i.id} className="reveal">
+            <TiltCard
+              className={`flex h-full flex-col overflow-hidden rounded-2xl bg-surface-container-lowest shadow-card-warm ${i.isAvailable ? "" : "opacity-70"}`}
+            >
+              <span className="relative block aspect-square w-full overflow-hidden">
+                {i.image ? (
+                  <Photo
+                    image={{ path: i.image.path, alt: i.image.alt || i.name }}
+                    className={`absolute inset-0 h-full w-full ${i.isAvailable ? "" : "grayscale"}`}
+                  />
+                ) : (
+                  <span
+                    className="absolute inset-0 flex items-center justify-center"
+                    style={{ backgroundColor: c.container, color: c.onContainer }}
+                  >
+                    <Icon name="restaurant" className="text-icon-3xl" />
+                  </span>
+                )}
                 <span
-                  className="absolute inset-0 flex items-center justify-center"
-                  style={{ backgroundColor: c.container, color: c.onContainer }}
-                >
-                  <Icon name="restaurant" className="text-icon-xl" />
-                </span>
-              )}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-xs">
-              <span className="flex items-start justify-between gap-sm">
-                <span className="font-semibold text-on-surface">{i.name}</span>
-                <span
-                  className="shrink-0 font-bold tabular-nums"
-                  style={{ color: c.primary }}
+                  className="absolute end-sm top-sm rounded-full px-sm py-xs font-bold tabular-nums shadow-sm"
+                  style={{ backgroundColor: c.primary, color: c.onPrimary }}
                   dir="ltr"
                 >
                   {formatPrice(i.price, currency)}
                 </span>
               </span>
-              {i.description ? (
-                <span className="line-clamp-2 text-body-sm text-on-surface-variant">
-                  {i.description}
-                </span>
-              ) : null}
-              {!i.isAvailable ? (
-                <span className="text-caption font-semibold text-on-surface-variant uppercase">
-                  {t("soldOut")}
-                </span>
-              ) : null}
-            </span>
+              <span className="flex flex-1 flex-col gap-xs p-md">
+                <span className="text-body-lg font-bold text-on-surface">{i.name}</span>
+                {i.description ? (
+                  <span className="line-clamp-2 text-body-sm text-on-surface-variant">
+                    {i.description}
+                  </span>
+                ) : null}
+                {!i.isAvailable ? (
+                  <span className="text-caption font-semibold text-on-surface-variant uppercase">
+                    {t("soldOut")}
+                  </span>
+                ) : null}
+              </span>
+            </TiltCard>
           </li>
         ))}
       </ul>
       <Link
         href="/menu"
-        className="inline-flex w-fit items-center gap-xs rounded-full px-lg py-sm font-semibold"
+        className="inline-flex w-fit reveal items-center gap-xs self-center rounded-full px-xl py-md text-body-lg font-semibold transition-transform hover:scale-105"
         style={{ backgroundColor: c.container, color: c.onContainer }}
       >
-        <Icon name="restaurant_menu" className="text-icon-lg" /> {t("viewFullMenu")}
+        <Icon name="restaurant_menu" className="text-icon-xl" /> {t("viewFullMenu")}
       </Link>
     </section>
   );

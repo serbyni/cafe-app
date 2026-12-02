@@ -36,7 +36,12 @@
     "defaultSubtitle": "Browse our menu and order right from your table — no app needed.",
     "defaultHighlight": "Order from your table",
     "defaultHowTitle": "Order from your table",
-    "defaultHowText": "Scan the QR code on your table, choose from the menu and send your order. Pay at the counter."
+    "defaultHowText": "Scan the QR code on your table, choose from the menu and send your order. Pay at the counter.",
+    "openNow": "Open now",
+    "closedNow": "Closed right now",
+    "sceneAlt": "A steaming cup of coffee, coffee beans and the café's menu card",
+    "sceneMenu": "Menu",
+    "scroll": "Scroll"
   },
   "menu": {
     "title": "{name} · Menu",

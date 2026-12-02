@@ -36,7 +36,12 @@
     "defaultSubtitle": "Parcourez notre menu et commandez depuis votre table — sans application.",
     "defaultHighlight": "Commandez depuis votre table",
     "defaultHowTitle": "Commandez depuis votre table",
-    "defaultHowText": "Scannez le QR code de votre table, choisissez dans le menu et envoyez votre commande. Réglez au comptoir."
+    "defaultHowText": "Scannez le QR code de votre table, choisissez dans le menu et envoyez votre commande. Réglez au comptoir.",
+    "openNow": "Ouvert maintenant",
+    "closedNow": "Fermé pour le moment",
+    "sceneAlt": "Une tasse de café fumante, des grains de café et la carte du café",
+    "sceneMenu": "La carte",
+    "scroll": "Défiler"
   },
   "menu": {
     "title": "{name} · Menu",

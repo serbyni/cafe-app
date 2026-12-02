@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { SiteFooter, SiteHeader, SuspendedCafe } from "@/components/cafe/site";
-import { Hero, WebsiteSections } from "@/components/cafe/website-sections";
+import { Hero, PhotoBand, Wave, WebsiteSections } from "@/components/cafe/website-sections";
+import { FloatingCta } from "@/components/home/floating-cta";
+import { Intro } from "@/components/home/intro";
+import { Marquee } from "@/components/home/marquee";
 import { applyCafeLocale } from "@/i18n/cafe-locale";
 import { cafePalette } from "@/lib/cafes/theme";
 import { publicCafes } from "@/lib/data/services/public-cafes";
@@ -76,11 +79,31 @@ async function CafeHome({ params }: { params: PageProps<"/tenant/[slug]">["param
     .flatMap((cat) => cat.items)
     .filter((i) => i.isFeatured)
     .slice(0, SPECIALTIES_MAX);
+  // Items on the 3D menu card: featured ones, else the first items of the menu.
+  const sceneItems = featured.length
+    ? featured
+    : (menu?.categories ?? []).flatMap((cat) => cat.items).slice(0, 4);
+  // "Open now" pill in the footer (only when the café has opening hours).
+  // Optional extra: a network error here only hides the pill.
+  const ordering = cafe.openingHours ? await publicCafes.ordering(slug).catch(() => null) : null;
+  const t = await getTranslations("home");
   return (
     <div className="flex min-h-screen flex-col">
+      <Intro name={cafe.name} c={c} />
       <SiteHeader name={cafe.name} slug={slug} c={c} />
       <main className="flex-1">
-        <Hero hero={website.hero} c={c} phone={cafe.phone} />
+        <Hero
+          hero={website.hero}
+          c={c}
+          phone={cafe.phone}
+          name={cafe.name}
+          featured={sceneItems}
+          currency={menu?.currency ?? ""}
+        />
+        <Marquee items={website.hero.highlights} c={c} />
+        {website.hero.image ? (
+          <PhotoBand image={website.hero.image} text={website.hero.subtitle} c={c} />
+        ) : null}
         <WebsiteSections
           website={website}
           c={c}
@@ -88,7 +111,15 @@ async function CafeHome({ params }: { params: PageProps<"/tenant/[slug]">["param
           currency={menu?.currency ?? ""}
         />
       </main>
-      <SiteFooter cafe={cafe} hours={cafe.openingHours} c={c} />
+      <Wave color={c.variant} />
+      <SiteFooter
+        cafe={cafe}
+        hours={cafe.openingHours}
+        c={c}
+        openNow={ordering ? ordering.openNow : undefined}
+        flush
+      />
+      <FloatingCta label={t("viewMenu")} colors={c} />
     </div>
   );
 }
