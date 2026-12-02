@@ -12,6 +12,9 @@ export const TABLE_COOKIE = "serbi_table";
 export const TABLE_PICK_COOKIE = "serbi_table_pick";
 /** How long a scanned table is remembered (a visit, not forever). */
 export const TABLE_COOKIE_MAX_AGE = 60 * 60 * 4;
+/** Signed-in customer of this café (session token; host-only, httpOnly). */
+export const CUSTOMER_COOKIE = "serbi_customer";
+export const CUSTOMER_COOKIE_MAX_AGE = 60 * 60 * 24 * 180;
 
 /**
  * ?table=<code> from a QR scan: the code to remember (upper-case), "" to forget the table

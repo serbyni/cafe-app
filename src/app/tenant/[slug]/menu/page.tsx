@@ -66,6 +66,7 @@ async function CafeMenu({
   // Ordering: owner's switch + opening hours (never cached).
   const ordering = hasMenu ? await publicCafes.ordering(slug) : null;
   const canOrder = !!ordering?.acceptingOrders && ordering.openNow;
+  const marketing = canOrder ? await publicCafes.marketing(slug) : null;
   const to = await getTranslations("order");
   const days = to("weekdays").split("|");
   const menuOnly = !!menu?.menuOnly;
@@ -216,6 +217,7 @@ async function CafeMenu({
                 currency={menu.currency}
                 c={c}
                 tableLabel={table}
+                promo={!!marketing?.promo}
               />
             ) : null}
             {/* Room for the sticky "View order" bar. */}

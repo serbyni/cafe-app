@@ -121,12 +121,124 @@ async function cachedMenu(slug: string): Promise<PublicMenu | null> {
   return parsed.data;
 }
 
+/** What the café offers its customers (marketing add-ons), cached like the café data. */
+export type PublicMarketing = { promo: boolean; loyalty: boolean; wheel: boolean; signIn: boolean };
+const NO_MARKETING: PublicMarketing = { promo: false, loyalty: false, wheel: false, signIn: false };
+const marketingSchema = z.object({
+  promo: z.boolean(),
+  loyalty: z.boolean(),
+  wheel: z.boolean(),
+  signIn: z.boolean(),
+});
+
+async function cachedMarketing(slug: string): Promise<PublicMarketing> {
+  "use cache";
+  cacheTag(cafeTag(slug));
+  cacheLife("minutes");
+  const raw = unwrap(
+    "get_public_marketing",
+    await rpcPublic("get_public_marketing", { p_slug: slug }),
+  );
+  const parsed = marketingSchema.safeParse(raw);
+  return parsed.success ? parsed.data : NO_MARKETING;
+}
+
+/** Result of a promo code check (preview: place_order checks it again). */
+export type PromoCheck =
+  | { ok: true; code: string; discount: number; subtotal: number }
+  | {
+      ok: false;
+      reason:
+        | "not_found"
+        | "not_started"
+        | "expired"
+        | "used_up"
+        | "min_subtotal"
+        | "sign_in"
+        | "per_customer"
+        | "item_missing";
+      minSubtotal?: number;
+    };
+const promoCheckSchema = z.union([
+  z.object({
+    ok: z.literal(true),
+    code: z.string(),
+    discount: z.coerce.number(),
+    subtotal: z.coerce.number(),
+  }),
+  z.object({
+    ok: z.literal(false),
+    reason: z
+      .enum([
+        "not_found",
+        "not_started",
+        "expired",
+        "used_up",
+        "min_subtotal",
+        "sign_in",
+        "per_customer",
+        "item_missing",
+      ])
+      .catch("not_found"),
+    minSubtotal: z.coerce.number().optional(),
+  }),
+]);
+
 /** Public café data for the café pages (anyone, signed in or not). */
 export class PublicCafesService {
   /** The café with this address, or null when it does not exist. */
   get(slug: string): Promise<PublicCafe | null> {
     if (!isCafeSlug(slug)) return Promise.resolve(null);
     return cachedPublicCafe(slug);
+  }
+
+  /** Marketing add-ons the café offers (promo codes, loyalty, wheel; sign-in if any). */
+  marketing(slug: string): Promise<PublicMarketing> {
+    if (!isCafeSlug(slug)) return Promise.resolve(NO_MARKETING);
+    return cachedMarketing(slug);
+  }
+
+  /** Is the promo code valid for this cart, and how much off? (Never cached.) */
+  async checkPromo(
+    slug: string,
+    code: string,
+    items: { itemId: string; quantity: number; choices: string[] }[],
+    customerToken: string | null,
+  ): Promise<PromoCheck> {
+    const { data, error } = await rpcPublic("check_promo_code", {
+      p_slug: slug,
+      p_code: code,
+      p_items: items,
+      p_token: customerToken as string,
+    });
+    if (error) return { ok: false, reason: "not_found" };
+    const parsed = promoCheckSchema.safeParse(data);
+    return parsed.success ? parsed.data : { ok: false, reason: "not_found" };
+  }
+
+  /** Checks a sign-in code; returns the new session token or null. */
+  async verifyCustomerCode(slug: string, email: string, code: string): Promise<string | null> {
+    const { data, error } = await rpcPublic("verify_customer_code", {
+      p_slug: slug,
+      p_email: email,
+      p_code: code,
+    });
+    if (error) return null;
+    const r = data as { ok?: boolean; token?: string } | null;
+    return r?.ok && typeof r.token === "string" ? r.token : null;
+  }
+
+  /** The signed-in customer of this café ({email}) or null. */
+  async customer(slug: string, token: string | null): Promise<{ email: string } | null> {
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
+    const { data, error } = await rpcPublic("get_customer_me", { p_slug: slug, p_token: token });
+    if (error || !data) return null;
+    const email = (data as { email?: unknown }).email;
+    return typeof email === "string" ? { email } : null;
+  }
+
+  async customerSignOut(token: string): Promise<void> {
+    await rpcPublic("customer_sign_out", { p_token: token });
   }
 
   /** The menu (visible categories with visible priced items), or null (inactive café). */
@@ -217,6 +329,8 @@ export class PublicCafesService {
     items: { itemId: string; quantity: number; choices: string[]; note: string }[];
     note: string;
     locale: string;
+    promoCode?: string | null;
+    customerToken?: string | null;
   }): Promise<
     { ok: true; token: string; number: number } | { ok: false; code: string; detail?: string }
   > {
@@ -232,6 +346,8 @@ export class PublicCafesService {
       p_items: input.items,
       p_note: input.note,
       p_locale: input.locale,
+      p_promo_code: input.promoCode ?? null,
+      p_customer_token: input.customerToken ?? null,
     });
     if (error) {
       const e = error as { message: string; details?: string };
@@ -260,6 +376,31 @@ export async function notifyNewOrder(slug: string, token: string): Promise<void>
     });
   } catch {
     /* platform unreachable: no push for this order */
+  }
+}
+
+/**
+ * Asks the platform app to e-mail a sign-in code to a customer (it creates the code and sends
+ * it; the café site never sees it). "sent" | "too_many" | "invalid" | "unavailable".
+ */
+export async function requestCustomerCode(
+  slug: string,
+  email: string,
+  locale: string,
+): Promise<"sent" | "too_many" | "invalid" | "unavailable"> {
+  try {
+    const r = await fetch(new URL("/api/customers/code", publicEnv().NEXT_PUBLIC_PLATFORM_URL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug, email, locale }),
+      cache: "no-store",
+    });
+    if (r.status === 204) return "sent";
+    if (r.status === 429) return "too_many";
+    if (r.status === 400) return "invalid";
+    return "unavailable";
+  } catch {
+    return "unavailable";
   }
 }
 

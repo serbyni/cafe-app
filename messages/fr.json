@@ -121,7 +121,8 @@
       "locationTimeout": "Impossible d'obtenir votre position. Vérifiez que la localisation est activée et réessayez.",
       "tooFar": "Vous semblez être à environ {distance} m du café. Les commandes à table fonctionnent à moins de {radius} m.",
       "tableTaken": "Cette table vient d'être prise — choisissez-en une autre.",
-      "moveClosed": "Cette commande ne peut plus changer de table."
+      "moveClosed": "Cette commande ne peut plus changer de table.",
+      "promo": "Ce code n'existe pas ou n'est plus valable."
     },
     "status": {
       "metaTitle": "Commande n°{number}",
@@ -198,5 +199,45 @@
     "hintTap": "Touchez la couverture pour ouvrir le menu",
     "hintSwipe": "Glissez à gauche ou à droite pour tourner les pages",
     "hintZoom": "Pincez ou touchez deux fois pour zoomer"
+  },
+  "promo": {
+    "have": "Vous avez un code promo ?",
+    "label": "Code promo",
+    "apply": "Appliquer",
+    "remove": "Retirer {code}",
+    "applied": "Code {code}",
+    "subtotal": "Sous-total",
+    "discount": "Promo {code}",
+    "reasons": {
+      "not_found": "Ce code n'existe pas ou n'est plus valable.",
+      "not_started": "Ce code n'est pas encore valable.",
+      "expired": "Ce code a expiré.",
+      "used_up": "Ce code a atteint sa limite d'utilisation.",
+      "min_subtotal": "Ce code demande une commande d'au moins {amount}.",
+      "sign_in": "Ce code est réservé aux membres : connectez-vous avec votre e-mail pour l'utiliser.",
+      "per_customer": "Vous avez déjà utilisé ce code.",
+      "item_missing": "Ajoutez l'article offert à votre commande pour utiliser ce code."
+    }
+  },
+  "signIn": {
+    "title": "Connexion",
+    "intro": "Nous vous envoyons un code à 6 chiffres par e-mail. Sans mot de passe.",
+    "email": "Votre e-mail",
+    "send": "Recevoir le code",
+    "sending": "Envoi…",
+    "sent": "Code envoyé à {email}.",
+    "code": "Code à 6 chiffres",
+    "verify": "Se connecter",
+    "checking": "Vérification…",
+    "resend": "Renvoyer un code",
+    "changeEmail": "Changer d'e-mail",
+    "signedIn": "Connecté : {email}",
+    "signOut": "Se déconnecter",
+    "errors": {
+      "email": "Saisissez une adresse e-mail valide.",
+      "tooMany": "Trop de codes demandés. Réessayez dans quelques minutes.",
+      "generic": "Impossible d'envoyer le code. Réessayez.",
+      "code": "Code incorrect ou expiré."
+    }
   }
 }

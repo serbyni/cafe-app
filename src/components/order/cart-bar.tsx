@@ -8,6 +8,7 @@ import {
   placeOrderAction,
   type PlaceOrderResult,
 } from "@/app/tenant/[slug]/actions";
+import { PromoField, type AppliedPromo } from "@/components/marketing/promo-field";
 import { Icon } from "@/components/ui/icon";
 import { cartCount, cartTotal, rememberOrder } from "@/lib/cart/cart";
 import type { CafePalette } from "@/lib/cafes/theme";
@@ -17,19 +18,39 @@ import { useCart } from "./cart-context";
 import { spotText } from "./spot-text";
 import { TablePicker } from "./table-picker";
 
+const PROMO_REASONS = [
+  "not_found",
+  "not_started",
+  "expired",
+  "used_up",
+  "min_subtotal",
+  "sign_in",
+  "per_customer",
+  "item_missing",
+] as const;
+type PromoReason = (typeof PROMO_REASONS)[number];
+const asReason = (r: string): PromoReason =>
+  (PROMO_REASONS as readonly string[]).includes(r) ? (r as PromoReason) : "not_found";
+
 /** Sticky "View order" bar + the order sheet (lines, note, table or takeaway name, send). */
 export function CartBar({
   slug,
   currency,
   c,
   tableLabel: scannedLabel,
+  promo = false,
 }: {
   slug: string;
   currency: string;
   c: CafePalette;
   tableLabel: string | null;
+  /** The café has the Promo codes add-on: show "Have a promo code?". */
+  promo?: boolean;
 }) {
   const t = useTranslations("order");
+  const tp = useTranslations("promo");
+  const [applied, setApplied] = useState<AppliedPromo | null>(null);
+  const [rejected, setRejected] = useState<{ ok: false; reason: PromoReason } | null>(null);
   const cart = useCart();
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
@@ -53,10 +74,15 @@ export function CartBar({
   }, [open]);
   if (!cart) return null;
   const count = cartCount(cart.cart);
-  const total = formatPrice(cartTotal(cart.cart), currency);
+  const subtotal = cartTotal(cart.cart);
+  const discount = applied ? Math.min(applied.discount, subtotal) : 0;
+  const total = formatPrice(subtotal, currency);
+  // What the customer pays (the database computes it again when the order is sent).
+  const toPay = formatPrice(subtotal - discount, currency);
 
   const errorText = (r: Extract<PlaceOrderResult, { ok: false }>) => {
     if (r.error === "location" || r.error === "tooFar") return spotText(t, r);
+    if (r.error === "promo") return tp(`reasons.${asReason(r.reason)}`, { amount: "" });
     if (r.error === "unavailable") {
       const line = cart.cart.lines.find((l) => l.itemId === r.itemId);
       return line ? t("errors.unavailable", { name: line.name }) : t("errors.unavailableSome");
@@ -85,6 +111,7 @@ export function CartBar({
         customerEmail: email.trim(),
         note,
         website,
+        promoCode: applied?.code ?? "",
         items: cart.cart.lines.map((l) => ({
           itemId: l.itemId,
           quantity: l.quantity,
@@ -92,6 +119,12 @@ export function CartBar({
           note: l.note,
         })),
       });
+      if (!r.ok && r.error === "promo") {
+        // The code is no longer valid (limits, dates…): remove it and say why.
+        setApplied(null);
+        setRejected({ ok: false, reason: asReason(r.reason) });
+        return;
+      }
       if (!r.ok) {
         setError({
           text: errorText(r),
@@ -278,10 +311,44 @@ export function CartBar({
               className="sr-only"
               aria-hidden="true"
             />
+            {promo && count > 0 ? (
+              <PromoField
+                slug={slug}
+                currency={currency}
+                c={c}
+                lines={cart.cart.lines.map((l) => ({
+                  itemId: l.itemId,
+                  quantity: l.quantity,
+                  choices: l.choices,
+                }))}
+                applied={applied}
+                onChange={(p) => {
+                  setRejected(null);
+                  setApplied(p);
+                }}
+                rejected={rejected}
+              />
+            ) : null}
+            {discount > 0 && applied ? (
+              <div className="flex flex-col gap-xs text-body-sm text-on-surface-variant">
+                <div className="flex items-center justify-between">
+                  <span>{tp("subtotal")}</span>
+                  <span className="tabular-nums" dir="ltr">
+                    {total}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span dir="auto">{tp("discount", { code: applied.code })}</span>
+                  <span className="tabular-nums" dir="ltr">
+                    −{formatPrice(discount, currency)}
+                  </span>
+                </div>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between font-bold">
               <span>{t("total")}</span>
               <span className="tabular-nums" dir="ltr">
-                {total}
+                {toPay}
               </span>
             </div>
             <p className="text-caption text-on-surface-variant">{t("payAtCounter")}</p>
@@ -303,7 +370,7 @@ export function CartBar({
               {pending ? (
                 <Icon name="progress_activity" className="animate-spin text-icon-lg" />
               ) : null}
-              {locating ? t("locating") : pending ? t("sending") : t("send", { total })}
+              {locating ? t("locating") : pending ? t("sending") : t("send", { total: toPay })}
             </button>
             {tableLabel ? (
               <p className="flex items-start gap-xs text-caption text-on-surface-variant">
