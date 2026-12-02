@@ -95,7 +95,7 @@ export async function PoweredBy() {
   return (
     <a
       href={publicEnv().NEXT_PUBLIC_PLATFORM_URL}
-      className="mx-auto flex items-center gap-xs py-lg text-caption text-outline hover:text-on-surface-variant"
+      className="mx-auto flex items-center gap-xs py-lg text-caption underline-offset-4 hover:underline"
     >
       <BrandMark className="h-5 w-5" /> {t("poweredBy")}
     </a>
@@ -130,12 +130,19 @@ export async function SiteFooter({
   cafe,
   hours,
   c,
+  openNow,
+  flush = false,
 }: {
   cafe: ActiveCafe;
   hours: OpeningDay[] | null;
   c: CafePalette;
+  /** Open right now (from the opening hours); shown as a pill next to the hours. */
+  openNow?: boolean;
+  /** No top margin (e.g. right under a wave divider). */
+  flush?: boolean;
 }) {
   const t = await getTranslations("site");
+  const th = await getTranslations("home");
   const days = t.raw("days") as string[];
   const country = new Intl.DisplayNames([await getLocale()], { type: "region" }).of(
     cafe.countryCode,
@@ -147,7 +154,11 @@ export async function SiteFooter({
     : `https://www.openstreetmap.org/search?query=${encodeURIComponent([cafe.address, place].filter(Boolean).join(", "))}`;
 
   return (
-    <footer id="visit" className="mt-xl" style={{ backgroundColor: c.variant, color: c.onVariant }}>
+    <footer
+      id="visit"
+      className={flush ? "" : "mt-xl"}
+      style={{ backgroundColor: c.variant, color: c.onVariant }}
+    >
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-lg px-gutter py-xl md:grid-cols-2 md:px-container-margin-desktop">
         {hours ? (
           <section aria-label={t("openingHours")}>
@@ -157,6 +168,18 @@ export async function SiteFooter({
             >
               <Icon name="schedule" className="text-icon-md" /> {t("openingHours")}
             </h2>
+            {openNow !== undefined ? (
+              <p
+                className="mb-sm inline-flex items-center gap-sm rounded-full bg-surface-container-lowest px-md py-xs text-body-sm font-semibold"
+                style={{ color: openNow ? c.primary : undefined }}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${openNow ? "bg-success text-success motion-safe:animate-pulse-dot" : "bg-outline"}`}
+                />
+                {openNow ? th("openNow") : th("closedNow")}
+              </p>
+            ) : null}
             <dl className="flex flex-col gap-xs text-body-md">
               {groupHours(hours, { days, closed: t("closed") }).map((g) => (
                 <div key={g.days} className="flex justify-between gap-md">
