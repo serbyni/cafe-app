@@ -121,7 +121,8 @@
       "locationTimeout": "We couldn't get your location. Check that location is on and try again.",
       "tooFar": "You seem to be about {distance} m from the café. Table orders work within {radius} m.",
       "tableTaken": "This table was just taken — pick another one.",
-      "moveClosed": "This order can't change table any more."
+      "moveClosed": "This order can't change table any more.",
+      "promo": "This code doesn't exist or is no longer valid."
     },
     "status": {
       "metaTitle": "Order #{number}",
@@ -198,5 +199,45 @@
     "hintTap": "Tap the cover to open the menu",
     "hintSwipe": "Swipe left or right to turn the pages",
     "hintZoom": "Pinch or double-tap to zoom"
+  },
+  "promo": {
+    "have": "Have a promo code?",
+    "label": "Promo code",
+    "apply": "Apply",
+    "remove": "Remove {code}",
+    "applied": "Code {code}",
+    "subtotal": "Subtotal",
+    "discount": "Promo {code}",
+    "reasons": {
+      "not_found": "This code doesn't exist or is no longer valid.",
+      "not_started": "This code isn't valid yet.",
+      "expired": "This code has expired.",
+      "used_up": "This code has been used up.",
+      "min_subtotal": "This code needs an order of at least {amount}.",
+      "sign_in": "This code is for members: sign in with your e-mail to use it.",
+      "per_customer": "You've already used this code.",
+      "item_missing": "Add the free item to your order to use this code."
+    }
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "We'll e-mail you a 6-digit code. No password.",
+    "email": "Your e-mail",
+    "send": "Send the code",
+    "sending": "Sending…",
+    "sent": "We sent a code to {email}.",
+    "code": "6-digit code",
+    "verify": "Sign in",
+    "checking": "Checking…",
+    "resend": "Send a new code",
+    "changeEmail": "Change e-mail",
+    "signedIn": "Signed in as {email}",
+    "signOut": "Sign out",
+    "errors": {
+      "email": "Enter a valid e-mail address.",
+      "tooMany": "Too many codes asked. Try again in a few minutes.",
+      "generic": "We couldn't send the code. Try again.",
+      "code": "Wrong or expired code."
+    }
   }
 }

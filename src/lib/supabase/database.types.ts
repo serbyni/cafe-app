@@ -317,6 +317,8 @@ export type Database = {
           p_lat?: number | null;
           p_lng?: number | null;
           p_accuracy?: number | null;
+          p_promo_code?: string | null;
+          p_customer_token?: string | null;
         };
         Returns: Json;
       };
@@ -467,6 +469,25 @@ export type Database = {
         Args: { p_full_name: string; p_phone: string };
         Returns: undefined;
       };
+      check_promo_code: {
+        Args: {
+          p_code: string;
+          p_items: Json;
+          p_slug: string;
+          p_token?: string;
+        };
+        Returns: Json;
+      };
+      verify_customer_code: {
+        Args: { p_code: string; p_email: string; p_slug: string };
+        Returns: Json;
+      };
+      get_customer_me: {
+        Args: { p_slug: string; p_token: string };
+        Returns: Json;
+      };
+      customer_sign_out: { Args: { p_token: string }; Returns: undefined };
+      get_public_marketing: { Args: { p_slug: string }; Returns: Json };
     };
     Enums: {
       [_ in never]: never;

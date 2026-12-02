@@ -5,10 +5,22 @@ import { after } from "next/server";
 import { z } from "zod";
 import { cafeLocale } from "@/i18n/cafe-locale";
 import { LANG_COOKIE, LANG_COOKIE_MAX_AGE } from "@/i18n/config";
-import { notifyNewOrder, notifyTableMoved, publicCafes } from "@/lib/data/services/public-cafes";
+import {
+  notifyNewOrder,
+  notifyTableMoved,
+  publicCafes,
+  requestCustomerCode,
+  type PromoCheck,
+} from "@/lib/data/services/public-cafes";
 import type { Spot } from "@/lib/location/location";
 import { tooFarDetail, type PublicTable } from "@/lib/orders/schema";
-import { TABLE_COOKIE, TABLE_COOKIE_MAX_AGE, TABLE_PICK_COOKIE } from "@/lib/routing/route";
+import {
+  CUSTOMER_COOKIE,
+  CUSTOMER_COOKIE_MAX_AGE,
+  TABLE_COOKIE,
+  TABLE_COOKIE_MAX_AGE,
+  TABLE_PICK_COOKIE,
+} from "@/lib/routing/route";
 
 /** Remembers the visitor's language on this café's site (host-only cookie, one year). */
 export async function setLanguageAction(locale: string): Promise<void> {
@@ -53,6 +65,8 @@ const orderInput = z.object({
   spot: spotSchema.nullable().optional(),
   /** Hidden field: bots fill it, people don't. */
   website: z.string().max(0),
+  /** Promo code typed by the customer ("" = none); checked again by place_order. */
+  promoCode: z.string().trim().max(20).optional(),
   items: z
     .array(
       z.object({
@@ -73,6 +87,7 @@ export type PlaceOrderResult =
       error: "closed" | "unavailable" | "tooMany" | "name" | "email" | "table" | "generic";
       itemId?: string;
     }
+  | { ok: false; error: "promo"; reason: string }
   | SpotFailure;
 
 /**
@@ -102,6 +117,8 @@ export async function placeOrderAction(slug: string, input: unknown): Promise<Pl
     items: parsed.data.items,
     note: parsed.data.note,
     locale,
+    promoCode: parsed.data.promoCode || null,
+    customerToken: jar.get(CUSTOMER_COOKIE)?.value ?? null,
   });
   if (r.ok) {
     // Push the new order to the café's devices (platform app), after the response.
@@ -113,6 +130,8 @@ export async function placeOrderAction(slug: string, input: unknown): Promise<Pl
   switch (r.code) {
     case "ordering_closed":
       return { ok: false, error: "closed" };
+    case "promo_invalid":
+      return { ok: false, error: "promo", reason: r.detail ?? "not_found" };
     case "item_unavailable":
       return { ok: false, error: "unavailable", itemId: r.detail };
     case "too_many_orders":
@@ -207,4 +226,80 @@ export async function moveOrderAction(
   if (r.code === "table_taken" || r.code === "invalid_input") return { ok: false, error: "taken" };
   if (r.code === "invalid_status") return { ok: false, error: "closed" };
   return { ok: false, error: "generic" };
+}
+
+/* ── Promo codes and customer sign-in (marketing add-ons) ─────────────────── */
+
+const cartLines = z
+  .array(
+    z.object({
+      itemId: z.string().uuid(),
+      quantity: z.number().int().min(1).max(20),
+      choices: z.array(z.string().max(40)).max(72),
+    }),
+  )
+  .min(1)
+  .max(30);
+
+/** Preview of a promo code for the cart (signed-in customer from the cookie). */
+export async function checkPromoAction(
+  slug: string,
+  code: string,
+  items: unknown,
+): Promise<PromoCheck> {
+  const lines = cartLines.safeParse(items);
+  const c = typeof code === "string" ? code.trim().toUpperCase() : "";
+  if (!lines.success || !/^[A-Z0-9-]{3,20}$/.test(c)) return { ok: false, reason: "not_found" };
+  const token = (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null;
+  return publicCafes.checkPromo(slug, c, lines.data, token);
+}
+
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email()).pipe(z.string().max(254));
+
+export type CodeRequestResult =
+  { ok: true } | { ok: false; error: "email" | "tooMany" | "generic" };
+
+/** E-mails a 6-digit sign-in code (sent by the platform app). */
+export async function requestSignInCodeAction(
+  slug: string,
+  email: string,
+): Promise<CodeRequestResult> {
+  const e = emailSchema.safeParse(email);
+  if (!e.success) return { ok: false, error: "email" };
+  const { locale } = await cafeLocale(slug);
+  const r = await requestCustomerCode(slug, e.data, locale);
+  if (r === "sent") return { ok: true };
+  return { ok: false, error: r === "too_many" ? "tooMany" : r === "invalid" ? "email" : "generic" };
+}
+
+/** Checks the code; on success the customer stays signed in on this café's site (180 days). */
+export async function verifySignInCodeAction(
+  slug: string,
+  email: string,
+  code: string,
+): Promise<{ ok: true; email: string } | { ok: false }> {
+  const e = emailSchema.safeParse(email);
+  if (!e.success || typeof code !== "string" || !/^\d{6}$/.test(code.trim())) return { ok: false };
+  const token = await publicCafes.verifyCustomerCode(slug, e.data, code.trim());
+  if (!token) return { ok: false };
+  (await cookies()).set(CUSTOMER_COOKIE, token, {
+    path: "/",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: CUSTOMER_COOKIE_MAX_AGE,
+  });
+  return { ok: true, email: e.data };
+}
+
+/** The signed-in customer of this café, or null. */
+export async function customerAction(slug: string): Promise<{ email: string } | null> {
+  return publicCafes.customer(slug, (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null);
+}
+
+export async function signOutCustomerAction(): Promise<void> {
+  const jar = await cookies();
+  const token = jar.get(CUSTOMER_COOKIE)?.value;
+  if (token) await publicCafes.customerSignOut(token);
+  jar.delete(CUSTOMER_COOKIE);
 }

@@ -12,6 +12,7 @@ import { applyCafeLocale } from "@/i18n/cafe-locale";
 import { cafePalette } from "@/lib/cafes/theme";
 import { publicCafes } from "@/lib/data/services/public-cafes";
 import { formatPrice } from "@/lib/menu/schema";
+import { orderTotal } from "@/lib/orders/schema";
 import type { OrderStatus } from "@/lib/orders/schema";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -143,10 +144,20 @@ async function OrderPage({
               </li>
             ))}
           </ul>
+          {order.discount > 0 ? (
+            <div className="mt-sm flex items-center justify-between border-t border-surface-container-high pt-sm text-body-sm text-on-surface-variant">
+              <span dir="auto">
+                {(await getTranslations("promo"))("discount", { code: order.promoCode ?? "" })}
+              </span>
+              <span className="tabular-nums" dir="ltr">
+                −{formatPrice(order.discount, order.currency)}
+              </span>
+            </div>
+          ) : null}
           <div className="mt-sm flex items-center justify-between border-t border-surface-container-high pt-sm font-bold">
             <span>{(await getTranslations("order"))("total")}</span>
             <span className="tabular-nums" dir="ltr">
-              {formatPrice(order.subtotal, order.currency)}
+              {formatPrice(orderTotal(order), order.currency)}
             </span>
           </div>
           <p className="mt-xs text-caption text-on-surface-variant">
