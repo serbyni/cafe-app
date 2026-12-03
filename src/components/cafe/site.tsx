@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RewardsSheet } from "@/components/marketing/rewards-sheet";
+import { WheelSheet } from "@/components/marketing/wheel-sheet";
 import { publicCafes } from "@/lib/data/services/public-cafes";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -72,6 +73,7 @@ export async function SiteHeader({
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-xs">
+          {slug && marketing?.wheel ? <WheelSheet slug={slug} c={c} /> : null}
           {slug && cafe?.status === "active" ? (
             <RewardsSheet slug={slug} currency={cafe.currency} c={c} />
           ) : null}

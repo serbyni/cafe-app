@@ -16,6 +16,13 @@ import {
 } from "@/lib/orders/schema";
 import { z } from "zod";
 import { myRewardsSchema, type MyRewards } from "@/lib/marketing/rewards";
+import {
+  spinSchema,
+  wheelSchema,
+  type Spin,
+  type SpinSource,
+  type Wheel,
+} from "@/lib/marketing/wheel";
 
 const orderingSchema = openingSchema.extend({ acceptingOrders: z.boolean() });
 export type Ordering = z.infer<typeof orderingSchema>;
@@ -287,6 +294,39 @@ export class PublicCafesService {
     if (error || !r) return { ok: false, reason: "not_found" };
     if (r.ok) return { ok: true, discount: Number(r.discount ?? 0) };
     return { ok: false, reason: r.reason === "item_missing" ? "item_missing" : "not_found" };
+  }
+
+  /** The wheel and what the customer may do now (orderToken: an after-order spin). */
+  async wheel(slug: string, token: string | null, orderToken: string | null): Promise<Wheel> {
+    const { data, error } = await rpcPublic("get_wheel", {
+      p_slug: slug,
+      p_token: token as string,
+      p_order_token: orderToken as string,
+    });
+    const parsed = wheelSchema.safeParse(data);
+    return !error && parsed.success ? parsed.data : { enabled: false };
+  }
+
+  /** Spins (the database draws the prize). Errors: "used" | "not_enough" | "error". */
+  async spin(
+    slug: string,
+    token: string,
+    source: SpinSource,
+    orderToken: string | null,
+  ): Promise<{ ok: true; spin: Spin } | { ok: false; error: "used" | "not_enough" | "error" }> {
+    const { data, error } = await rpcPublic("spin_wheel", {
+      p_slug: slug,
+      p_token: token,
+      p_source: source,
+      p_order_token: orderToken as string,
+    });
+    if (error) {
+      if (error.message?.includes("not_enough_points")) return { ok: false, error: "not_enough" };
+      if (error.message?.includes("not_allowed")) return { ok: false, error: "used" };
+      return { ok: false, error: "error" };
+    }
+    const parsed = spinSchema.safeParse(data);
+    return parsed.success ? { ok: true, spin: parsed.data } : { ok: false, error: "error" };
   }
 
   async customerSignOut(token: string): Promise<void> {

@@ -510,6 +510,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      get_wheel: {
+        Args: { p_order_token?: string; p_slug: string; p_token: string };
+        Returns: Json;
+      };
+      spin_wheel: {
+        Args: {
+          p_order_token?: string;
+          p_slug: string;
+          p_source: string;
+          p_token: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;

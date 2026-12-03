@@ -286,5 +286,32 @@
     "order": {
       "earned": "+{points, plural, one {# point gagné} other {# points gagnés}}"
     }
+  },
+  "wheel": {
+    "button": "Roue de la chance",
+    "orderButton": "Tournez la roue !",
+    "orderHint": "Merci pour votre commande — tournez la roue pour gagner un lot.",
+    "title": "Roue de la chance",
+    "close": "Fermer",
+    "loading": "Chargement…",
+    "signInFirst": "Connectez-vous avec votre e-mail pour jouer.",
+    "spinOrder": "Tourner (pour cette commande)",
+    "spinDaily": "Tourner (tour du jour)",
+    "spinPoints": "Tourner pour {points, plural, one {# point} other {# points}}",
+    "spinning": "Bonne chance…",
+    "rules": {
+      "afterOrder": "Un tour après chaque commande servie",
+      "daily": "Un tour offert chaque jour",
+      "points": "Un tour pour {points, plural, one {# point} other {# points}}"
+    },
+    "none": "Aucun tour disponible pour le moment. Revenez demain ou après votre prochaine commande !",
+    "won": "Vous avez gagné : {prize} !",
+    "wonVoucher": "Il vous attend dans vos récompenses (valable {days, plural, one {# jour} other {# jours}}). Choisissez-le dans votre prochaine commande.",
+    "wonPoints": "+{points, plural, one {# point ajouté} other {# points ajoutés}} à votre solde.",
+    "lost": "Pas cette fois… retentez bientôt !",
+    "used": "Ce tour a déjà été utilisé.",
+    "notEnough": "Pas assez de points.",
+    "error": "Une erreur est survenue. Réessayez.",
+    "pointer": "Repère"
   }
 }
