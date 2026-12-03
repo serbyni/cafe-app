@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { SiteHeader, SuspendedCafe } from "@/components/cafe/site";
 import { ChangeTable } from "@/components/order/change-table";
 import { NotifyButton } from "@/components/order/notify-button";
 import { OrderLive } from "@/components/order/order-live";
+import { WheelSheet } from "@/components/marketing/wheel-sheet";
 import { Icon } from "@/components/ui/icon";
 import { applyCafeLocale } from "@/i18n/cafe-locale";
 import { cafePalette } from "@/lib/cafes/theme";
 import { publicCafes } from "@/lib/data/services/public-cafes";
+import { CUSTOMER_COOKIE } from "@/lib/routing/route";
 import { formatPrice } from "@/lib/menu/schema";
 import { orderTotal } from "@/lib/orders/schema";
 import type { OrderStatus } from "@/lib/orders/schema";
@@ -37,6 +40,12 @@ async function OrderPage({
   const closed = ["served", "declined", "cancelled"].includes(order.status);
   const stopped = order.status === "declined" || order.status === "cancelled";
   const reached = STEPS.indexOf(order.status as (typeof STEPS)[number]);
+  // "Spin the wheel!" once this signed-in customer's order is served (one spin per order).
+  const marketing = order.status === "served" ? await publicCafes.marketing(slug) : null;
+  const wheel = marketing?.wheel
+    ? await publicCafes.wheel(slug, (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null, token)
+    : null;
+  const canSpin = !!wheel && wheel.enabled && wheel.can.order;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -119,6 +128,14 @@ async function OrderPage({
           ) : null}
         </section>
 
+        {canSpin ? (
+          <section className="flex flex-col gap-sm">
+            <p className="text-center text-body-sm text-on-surface-variant">
+              {(await getTranslations("wheel"))("orderHint")}
+            </p>
+            <WheelSheet slug={slug} c={c} orderToken={token} variant="order" />
+          </section>
+        ) : null}
         <section className="rounded-2xl bg-surface-container-lowest p-lg shadow-sm">
           <ul className="flex flex-col divide-y divide-surface-container-high">
             {order.items.map((li, i) => (

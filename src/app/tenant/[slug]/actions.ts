@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import type { MyRewards } from "@/lib/marketing/rewards";
+import type { Spin, SpinSource, Wheel } from "@/lib/marketing/wheel";
 import { cafeLocale } from "@/i18n/cafe-locale";
 import { LANG_COOKIE, LANG_COOKIE_MAX_AGE } from "@/i18n/config";
 import {
@@ -352,4 +353,25 @@ export async function checkVoucherAction(
   const lines = cartLines.safeParse(items);
   if (!token || !isUuid(voucherId) || !lines.success) return { ok: false, reason: "not_found" };
   return publicCafes.checkVoucher(slug, token, voucherId, lines.data);
+}
+
+/* ── Lucky wheel ─────────────────────────────────────────────────────────── */
+
+const orderToken = (t: unknown) => (typeof t === "string" && /^[0-9a-f]{32}$/.test(t) ? t : null);
+
+/** The wheel and what the signed-in customer may do now. */
+export async function wheelAction(slug: string, order?: string | null): Promise<Wheel> {
+  return publicCafes.wheel(slug, await customerToken(), orderToken(order));
+}
+
+/** Spins: the prize is drawn by the database. */
+export async function spinAction(
+  slug: string,
+  source: SpinSource,
+  order?: string | null,
+): Promise<{ ok: true; spin: Spin } | { ok: false; error: "used" | "not_enough" | "error" }> {
+  const token = await customerToken();
+  if (!token || !["order", "daily", "points"].includes(source))
+    return { ok: false, error: "error" };
+  return publicCafes.spin(slug, token, source, orderToken(order));
 }

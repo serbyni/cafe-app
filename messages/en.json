@@ -286,5 +286,32 @@
     "order": {
       "earned": "+{points, plural, one {# point} other {# points}} earned"
     }
+  },
+  "wheel": {
+    "button": "Lucky wheel",
+    "orderButton": "Spin the wheel!",
+    "orderHint": "Thanks for your order — spin the wheel for a prize.",
+    "title": "Lucky wheel",
+    "close": "Close",
+    "loading": "Loading…",
+    "signInFirst": "Sign in with your e-mail to spin.",
+    "spinOrder": "Spin (for this order)",
+    "spinDaily": "Spin (daily)",
+    "spinPoints": "Spin for {points, plural, one {# point} other {# points}}",
+    "spinning": "Good luck…",
+    "rules": {
+      "afterOrder": "A spin after each served order",
+      "daily": "A free spin every day",
+      "points": "A spin for {points, plural, one {# point} other {# points}}"
+    },
+    "none": "No spin available right now. Come back tomorrow or after your next order!",
+    "won": "You won: {prize}!",
+    "wonVoucher": "It's waiting in your rewards (valid {days, plural, one {# day} other {# days}}). Choose it in your next order.",
+    "wonPoints": "+{points, plural, one {# point} other {# points}} added to your balance.",
+    "lost": "Not this time… try again soon!",
+    "used": "This spin has already been used.",
+    "notEnough": "Not enough points.",
+    "error": "Something went wrong. Try again.",
+    "pointer": "Pointer"
   }
 }
