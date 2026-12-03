@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { SiteFooter, SiteHeader, SuspendedCafe } from "@/components/cafe/site";
-import { Hero, PhotoBand, Wave, WebsiteSections } from "@/components/cafe/website-sections";
+import { Wave, WebsiteSections } from "@/components/cafe/website-sections";
 import { FloatingCta } from "@/components/home/floating-cta";
 import { Intro } from "@/components/home/intro";
 import { Marquee } from "@/components/home/marquee";
+import { StoryHero } from "@/components/home/story-hero";
 import { applyCafeLocale } from "@/i18n/cafe-locale";
 import { cafePalette } from "@/lib/cafes/theme";
 import { publicCafes } from "@/lib/data/services/public-cafes";
@@ -79,10 +80,10 @@ async function CafeHome({ params }: { params: PageProps<"/tenant/[slug]">["param
     .flatMap((cat) => cat.items)
     .filter((i) => i.isFeatured)
     .slice(0, SPECIALTIES_MAX);
-  // Items on the 3D menu card: featured ones, else the first items of the menu.
-  const sceneItems = featured.length
+  // "Today's pour" captions: featured items, else the first items of the menu.
+  const pours = featured.length
     ? featured
-    : (menu?.categories ?? []).flatMap((cat) => cat.items).slice(0, 4);
+    : (menu?.categories ?? []).flatMap((cat) => cat.items).slice(0, 3);
   // "Open now" pill in the footer (only when the café has opening hours).
   // Optional extra: a network error here only hides the pill.
   const ordering = cafe.openingHours ? await publicCafes.ordering(slug).catch(() => null) : null;
@@ -92,24 +93,16 @@ async function CafeHome({ params }: { params: PageProps<"/tenant/[slug]">["param
       <Intro name={cafe.name} c={c} />
       <SiteHeader name={cafe.name} slug={slug} c={c} />
       <main className="flex-1">
-        <Hero
+        <StoryHero
           hero={website.hero}
           c={c}
           phone={cafe.phone}
-          name={cafe.name}
-          featured={sceneItems}
+          featured={pours}
           currency={menu?.currency ?? ""}
+          openNow={ordering ? ordering.openNow : null}
         />
         <Marquee items={website.hero.highlights} c={c} />
-        {website.hero.image ? (
-          <PhotoBand image={website.hero.image} text={website.hero.subtitle} c={c} />
-        ) : null}
-        <WebsiteSections
-          website={website}
-          c={c}
-          featured={featured}
-          currency={menu?.currency ?? ""}
-        />
+        <WebsiteSections website={website} c={c} menu={menu} />
       </main>
       <Wave color={c.variant} />
       <SiteFooter
