@@ -147,7 +147,9 @@ async function OrderPage({
           {order.discount > 0 ? (
             <div className="mt-sm flex items-center justify-between border-t border-surface-container-high pt-sm text-body-sm text-on-surface-variant">
               <span dir="auto">
-                {(await getTranslations("promo"))("discount", { code: order.promoCode ?? "" })}
+                {(await getTranslations("promo"))("discount", {
+                  code: order.discountLabel ?? order.promoCode ?? "",
+                })}
               </span>
               <span className="tabular-nums" dir="ltr">
                 −{formatPrice(order.discount, order.currency)}
@@ -163,6 +165,15 @@ async function OrderPage({
           <p className="mt-xs text-caption text-on-surface-variant">
             {order.isPaid ? t("paid") : (await getTranslations("order"))("payAtCounter")}
           </p>
+          {order.pointsEarned ? (
+            <p
+              className="mt-sm flex items-center gap-xs rounded-xl p-sm font-semibold"
+              style={{ backgroundColor: c.container, color: c.onContainer }}
+            >
+              <Icon name="loyalty" className="text-icon-lg" />
+              {(await getTranslations("rewards"))("order.earned", { points: order.pointsEarned })}
+            </p>
+          ) : null}
         </section>
 
         <Link

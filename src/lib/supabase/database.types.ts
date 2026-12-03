@@ -319,6 +319,7 @@ export type Database = {
           p_accuracy?: number | null;
           p_promo_code?: string | null;
           p_customer_token?: string | null;
+          p_voucher_id?: string | null;
         };
         Returns: Json;
       };
@@ -488,6 +489,27 @@ export type Database = {
       };
       customer_sign_out: { Args: { p_token: string }; Returns: undefined };
       get_public_marketing: { Args: { p_slug: string }; Returns: Json };
+      get_my_rewards: {
+        Args: { p_slug: string; p_token: string };
+        Returns: Json;
+      };
+      redeem_reward: {
+        Args: { p_reward: string; p_slug: string; p_token: string };
+        Returns: string;
+      };
+      leave_cafe_program: {
+        Args: { p_slug: string; p_token: string };
+        Returns: undefined;
+      };
+      check_voucher: {
+        Args: {
+          p_items: Json;
+          p_slug: string;
+          p_token: string;
+          p_voucher: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;

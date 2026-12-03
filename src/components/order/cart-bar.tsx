@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   chooseTableAction,
+  myRewardsAction,
   placeOrderAction,
   type PlaceOrderResult,
 } from "@/app/tenant/[slug]/actions";
 import { PromoField, type AppliedPromo } from "@/components/marketing/promo-field";
+import { VoucherPicker, type AppliedVoucher } from "@/components/marketing/voucher-picker";
+import { pointsFor, type MyRewards } from "@/lib/marketing/rewards";
 import { Icon } from "@/components/ui/icon";
 import { cartCount, cartTotal, rememberOrder } from "@/lib/cart/cart";
 import type { CafePalette } from "@/lib/cafes/theme";
@@ -39,6 +42,7 @@ export function CartBar({
   c,
   tableLabel: scannedLabel,
   promo = false,
+  loyalty = false,
 }: {
   slug: string;
   currency: string;
@@ -46,11 +50,17 @@ export function CartBar({
   tableLabel: string | null;
   /** The café has the Promo codes add-on: show "Have a promo code?". */
   promo?: boolean;
+  /** The café runs a loyalty program: rewards to use and points to earn. */
+  loyalty?: boolean;
 }) {
   const t = useTranslations("order");
   const tp = useTranslations("promo");
+  const tr = useTranslations("rewards");
   const [applied, setApplied] = useState<AppliedPromo | null>(null);
   const [rejected, setRejected] = useState<{ ok: false; reason: PromoReason } | null>(null);
+  const [account, setAccount] = useState<MyRewards | null | undefined>(undefined);
+  const [voucher, setVoucher] = useState<AppliedVoucher | null>(null);
+  const [voucherRejected, setVoucherRejected] = useState<"not_found" | "item_missing" | null>(null);
   const cart = useCart();
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
@@ -72,10 +82,21 @@ export function CartBar({
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+  // Signed-in customer's rewards and points (loaded when the sheet opens).
+  useEffect(() => {
+    if (!open || !loyalty) return;
+    let live = true;
+    myRewardsAction(slug).then((a) => live && setAccount(a));
+    return () => {
+      live = false;
+    };
+  }, [open, loyalty, slug]);
   if (!cart) return null;
   const count = cartCount(cart.cart);
   const subtotal = cartTotal(cart.cart);
-  const discount = applied ? Math.min(applied.discount, subtotal) : 0;
+  const chosen = voucher ?? applied;
+  const discount = chosen ? Math.min(chosen.discount, subtotal) : 0;
+  const discountName = voucher ? voucher.name : (applied?.code ?? "");
   const total = formatPrice(subtotal, currency);
   // What the customer pays (the database computes it again when the order is sent).
   const toPay = formatPrice(subtotal - discount, currency);
@@ -111,7 +132,8 @@ export function CartBar({
         customerEmail: email.trim(),
         note,
         website,
-        promoCode: applied?.code ?? "",
+        promoCode: voucher ? "" : (applied?.code ?? ""),
+        voucherId: voucher?.id,
         items: cart.cart.lines.map((l) => ({
           itemId: l.itemId,
           quantity: l.quantity,
@@ -119,6 +141,11 @@ export function CartBar({
           note: l.note,
         })),
       });
+      if (!r.ok && r.error === "voucher") {
+        setVoucher(null);
+        setVoucherRejected(r.reason === "item_missing" ? "item_missing" : "not_found");
+        return;
+      }
       if (!r.ok && r.error === "promo") {
         // The code is no longer valid (limits, dates…): remove it and say why.
         setApplied(null);
@@ -311,7 +338,27 @@ export function CartBar({
               className="sr-only"
               aria-hidden="true"
             />
-            {promo && count > 0 ? (
+            {loyalty && count > 0 && account?.vouchers.length ? (
+              <VoucherPicker
+                slug={slug}
+                currency={currency}
+                c={c}
+                vouchers={account.vouchers}
+                lines={cart.cart.lines.map((l) => ({
+                  itemId: l.itemId,
+                  quantity: l.quantity,
+                  choices: l.choices,
+                }))}
+                applied={voucher}
+                onChange={(v) => {
+                  setVoucherRejected(null);
+                  setVoucher(v);
+                  if (v) setApplied(null);
+                }}
+                rejected={voucherRejected}
+              />
+            ) : null}
+            {promo && count > 0 && !voucher ? (
               <PromoField
                 slug={slug}
                 currency={currency}
@@ -329,7 +376,7 @@ export function CartBar({
                 rejected={rejected}
               />
             ) : null}
-            {discount > 0 && applied ? (
+            {discount > 0 && chosen ? (
               <div className="flex flex-col gap-xs text-body-sm text-on-surface-variant">
                 <div className="flex items-center justify-between">
                   <span>{tp("subtotal")}</span>
@@ -338,7 +385,7 @@ export function CartBar({
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span dir="auto">{tp("discount", { code: applied.code })}</span>
+                  <span dir="auto">{tp("discount", { code: discountName })}</span>
                   <span className="tabular-nums" dir="ltr">
                     −{formatPrice(discount, currency)}
                   </span>
@@ -352,6 +399,19 @@ export function CartBar({
               </span>
             </div>
             <p className="text-caption text-on-surface-variant">{t("payAtCounter")}</p>
+            {loyalty && count > 0 && account !== undefined ? (
+              <p
+                className="flex items-center gap-xs text-caption font-semibold"
+                style={{ color: c.primary }}
+              >
+                <Icon name="loyalty" className="text-icon-sm" />
+                {account?.loyalty
+                  ? tr("cart.earn", {
+                      points: pointsFor(subtotal - discount, account.loyalty.pointsPerUnit),
+                    })
+                  : tr("cart.signIn")}
+              </p>
+            ) : null}
             {error ? (
               <p
                 role="alert"

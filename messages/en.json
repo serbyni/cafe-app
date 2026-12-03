@@ -207,7 +207,7 @@
     "remove": "Remove {code}",
     "applied": "Code {code}",
     "subtotal": "Subtotal",
-    "discount": "Promo {code}",
+    "discount": "Discount · {code}",
     "reasons": {
       "not_found": "This code doesn't exist or is no longer valid.",
       "not_started": "This code isn't valid yet.",
@@ -238,6 +238,53 @@
       "tooMany": "Too many codes asked. Try again in a few minutes.",
       "generic": "We couldn't send the code. Try again.",
       "code": "Wrong or expired code."
+    }
+  },
+  "rewards": {
+    "button": "My points",
+    "title": "Loyalty",
+    "close": "Close",
+    "loading": "Loading…",
+    "joinTitle": "Join our loyalty program",
+    "joinBody": "Earn points with every order and swap them for rewards. Sign in with your e-mail — no password.",
+    "points": "{points, plural, one {# point} other {# points}}",
+    "toNext": "{missing, plural, one {# more point} other {# more points}} for {reward}",
+    "allUnlocked": "You can get every reward!",
+    "perUnit": "{perUnit} pt per {currency} spent",
+    "rewardsTitle": "Rewards",
+    "get": "Get it",
+    "getFor": "Get {name} for {points} points",
+    "got": "It's yours! Use it in your next order.",
+    "notEnough": "Not enough points yet.",
+    "noRewards": "No rewards yet — keep collecting points.",
+    "vouchersTitle": "Ready to use",
+    "voucherHint": "Choose it in your order before sending.",
+    "historyTitle": "History",
+    "reasons": {
+      "order": "Order",
+      "welcome": "Welcome",
+      "redeem": "Reward",
+      "adjust": "From the café",
+      "refund": "Refund"
+    },
+    "signedInAs": "Signed in as {email}",
+    "signOut": "Sign out",
+    "leave": "Leave the program",
+    "leaveConfirm": "Leave this café's program? Your points and rewards here will be deleted.",
+    "leaveYes": "Leave",
+    "error": "Something went wrong. Try again.",
+    "cart": {
+      "title": "Your rewards",
+      "none": "No reward",
+      "earn": "You'll earn {points, plural, one {# point} other {# points}} once served.",
+      "signIn": "Sign in to earn points with this order.",
+      "reasons": {
+        "not_found": "This reward can no longer be used.",
+        "item_missing": "Add the free item to your order to use this reward."
+      }
+    },
+    "order": {
+      "earned": "+{points, plural, one {# point} other {# points}} earned"
     }
   }
 }

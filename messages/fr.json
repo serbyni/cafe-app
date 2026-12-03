@@ -207,7 +207,7 @@
     "remove": "Retirer {code}",
     "applied": "Code {code}",
     "subtotal": "Sous-total",
-    "discount": "Promo {code}",
+    "discount": "Remise · {code}",
     "reasons": {
       "not_found": "Ce code n'existe pas ou n'est plus valable.",
       "not_started": "Ce code n'est pas encore valable.",
@@ -238,6 +238,53 @@
       "tooMany": "Trop de codes demandés. Réessayez dans quelques minutes.",
       "generic": "Impossible d'envoyer le code. Réessayez.",
       "code": "Code incorrect ou expiré."
+    }
+  },
+  "rewards": {
+    "button": "Mes points",
+    "title": "Fidélité",
+    "close": "Fermer",
+    "loading": "Chargement…",
+    "joinTitle": "Rejoignez notre programme de fidélité",
+    "joinBody": "Gagnez des points à chaque commande et échangez-les contre des récompenses. Connexion par e-mail, sans mot de passe.",
+    "points": "{points, plural, one {# point} other {# points}}",
+    "toNext": "Encore {missing, plural, one {# point} other {# points}} pour {reward}",
+    "allUnlocked": "Vous pouvez obtenir toutes les récompenses !",
+    "perUnit": "{perUnit} pt par {currency} dépensé",
+    "rewardsTitle": "Récompenses",
+    "get": "Obtenir",
+    "getFor": "Obtenir {name} pour {points} points",
+    "got": "C'est à vous ! Utilisez-la dans votre prochaine commande.",
+    "notEnough": "Pas encore assez de points.",
+    "noRewards": "Pas encore de récompenses — continuez à cumuler des points.",
+    "vouchersTitle": "Prêtes à utiliser",
+    "voucherHint": "Choisissez-la dans votre commande avant de l'envoyer.",
+    "historyTitle": "Historique",
+    "reasons": {
+      "order": "Commande",
+      "welcome": "Bienvenue",
+      "redeem": "Récompense",
+      "adjust": "Du café",
+      "refund": "Remboursement"
+    },
+    "signedInAs": "Connecté : {email}",
+    "signOut": "Se déconnecter",
+    "leave": "Quitter le programme",
+    "leaveConfirm": "Quitter le programme de ce café ? Vos points et récompenses ici seront supprimés.",
+    "leaveYes": "Quitter",
+    "error": "Une erreur est survenue. Réessayez.",
+    "cart": {
+      "title": "Vos récompenses",
+      "none": "Aucune",
+      "earn": "Vous gagnerez {points, plural, one {# point} other {# points}} une fois servi.",
+      "signIn": "Connectez-vous pour gagner des points avec cette commande.",
+      "reasons": {
+        "not_found": "Cette récompense n'est plus utilisable.",
+        "item_missing": "Ajoutez l'article offert à votre commande pour utiliser cette récompense."
+      }
+    },
+    "order": {
+      "earned": "+{points, plural, one {# point gagné} other {# points gagnés}}"
     }
   }
 }

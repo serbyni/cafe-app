@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { RewardsSheet } from "@/components/marketing/rewards-sheet";
+import { publicCafes } from "@/lib/data/services/public-cafes";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -57,6 +59,9 @@ export async function SiteHeader({
   const t = await getTranslations("site");
   const tl = await getTranslations("language");
   const lang = slug ? await cafeLocale(slug) : null;
+  // "My points" when the café runs a loyalty program (add-on).
+  const marketing = slug ? await publicCafes.marketing(slug) : null;
+  const cafe = slug && marketing?.loyalty ? await publicCafes.get(slug) : null;
   return (
     <header className="sticky top-0 z-40 border-b border-surface-container-high bg-surface/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-sm px-gutter py-sm md:px-container-margin-desktop">
@@ -67,6 +72,9 @@ export async function SiteHeader({
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-xs">
+          {slug && cafe?.status === "active" ? (
+            <RewardsSheet slug={slug} currency={cafe.currency} c={c} />
+          ) : null}
           {lang ? (
             <LanguageSwitcher
               current={lang.locale}

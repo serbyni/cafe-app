@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
+import type { MyRewards } from "@/lib/marketing/rewards";
 import { cafeLocale } from "@/i18n/cafe-locale";
 import { LANG_COOKIE, LANG_COOKIE_MAX_AGE } from "@/i18n/config";
 import {
@@ -67,6 +68,8 @@ const orderInput = z.object({
   website: z.string().max(0),
   /** Promo code typed by the customer ("" = none); checked again by place_order. */
   promoCode: z.string().trim().max(20).optional(),
+  /** One of the signed-in customer's vouchers (instead of a promo code). */
+  voucherId: z.string().uuid().optional(),
   items: z
     .array(
       z.object({
@@ -88,6 +91,7 @@ export type PlaceOrderResult =
       itemId?: string;
     }
   | { ok: false; error: "promo"; reason: string }
+  | { ok: false; error: "voucher"; reason: string }
   | SpotFailure;
 
 /**
@@ -119,6 +123,7 @@ export async function placeOrderAction(slug: string, input: unknown): Promise<Pl
     locale,
     promoCode: parsed.data.promoCode || null,
     customerToken: jar.get(CUSTOMER_COOKIE)?.value ?? null,
+    voucherId: parsed.data.voucherId ?? null,
   });
   if (r.ok) {
     // Push the new order to the café's devices (platform app), after the response.
@@ -130,6 +135,8 @@ export async function placeOrderAction(slug: string, input: unknown): Promise<Pl
   switch (r.code) {
     case "ordering_closed":
       return { ok: false, error: "closed" };
+    case "voucher_invalid":
+      return { ok: false, error: "voucher", reason: r.detail ?? "not_found" };
     case "promo_invalid":
       return { ok: false, error: "promo", reason: r.detail ?? "not_found" };
     case "item_unavailable":
@@ -302,4 +309,47 @@ export async function signOutCustomerAction(): Promise<void> {
   const token = jar.get(CUSTOMER_COOKIE)?.value;
   if (token) await publicCafes.customerSignOut(token);
   jar.delete(CUSTOMER_COOKIE);
+}
+
+/* ── Loyalty (rewards sheet, vouchers in the cart) ───────────────────────── */
+
+const customerToken = async () => (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null;
+
+/** Points, rewards and vouchers of the signed-in customer (null: not signed in). */
+export async function myRewardsAction(slug: string): Promise<MyRewards | null> {
+  return publicCafes.rewards(slug, await customerToken());
+}
+
+/** Swaps points for a reward; returns the new account state. */
+export async function redeemRewardAction(
+  slug: string,
+  rewardId: string,
+): Promise<
+  { ok: true; rewards: MyRewards | null } | { ok: false; error: "notEnough" | "generic" }
+> {
+  const token = await customerToken();
+  if (!token || !isUuid(rewardId)) return { ok: false, error: "generic" };
+  const r = await publicCafes.redeem(slug, token, rewardId);
+  if (r !== "ok") return { ok: false, error: r === "not_enough" ? "notEnough" : "generic" };
+  return { ok: true, rewards: await publicCafes.rewards(slug, token) };
+}
+
+/** Leaves this café's program (points and rewards here are deleted) and signs out. */
+export async function leaveProgramAction(slug: string): Promise<void> {
+  const jar = await cookies();
+  const token = jar.get(CUSTOMER_COOKIE)?.value;
+  if (token) await publicCafes.leaveProgram(slug, token);
+  jar.delete(CUSTOMER_COOKIE);
+}
+
+/** Discount of a voucher for the cart (preview: place_order checks it again). */
+export async function checkVoucherAction(
+  slug: string,
+  voucherId: string,
+  items: unknown,
+): Promise<{ ok: true; discount: number } | { ok: false; reason: "not_found" | "item_missing" }> {
+  const token = await customerToken();
+  const lines = cartLines.safeParse(items);
+  if (!token || !isUuid(voucherId) || !lines.success) return { ok: false, reason: "not_found" };
+  return publicCafes.checkVoucher(slug, token, voucherId, lines.data);
 }
