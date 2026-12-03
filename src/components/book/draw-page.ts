@@ -22,6 +22,8 @@ export type DrawOptions = {
   rtl: boolean;
   images: Map<string, HTMLImageElement>;
   labels: { continued: string };
+  /** Occasion corner ornament (Ramadan, Christmas…): top-left and, turned, bottom-right. */
+  ornament?: HTMLImageElement | null;
 };
 
 const ICON_FONT = '"Material Symbols Outlined"';
@@ -100,6 +102,19 @@ function roundedImage(
 }
 
 export function drawPage(ctx: CanvasRenderingContext2D, page: PageSpec, o: DrawOptions) {
+  drawContent(ctx, page, o);
+  if (o.ornament && page.kind !== "blank") {
+    const size = page.kind === "cover" ? 280 : 200;
+    ctx.save();
+    ctx.drawImage(o.ornament, 0, 0, size, size);
+    ctx.translate(PAGE_W, PAGE_H);
+    ctx.rotate(Math.PI);
+    ctx.drawImage(o.ornament, 0, 0, size, size);
+    ctx.restore();
+  }
+}
+
+function drawContent(ctx: CanvasRenderingContext2D, page: PageSpec, o: DrawOptions) {
   const { palette: p, fontFamily: ff, rtl } = o;
   ctx.save();
   ctx.clearRect(0, 0, PAGE_W, PAGE_H);

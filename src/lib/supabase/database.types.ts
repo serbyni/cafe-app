@@ -510,6 +510,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      get_public_occasion: { Args: { p_slug: string }; Returns: Json };
       get_wheel: {
         Args: { p_order_token?: string; p_slug: string; p_token: string };
         Returns: Json;

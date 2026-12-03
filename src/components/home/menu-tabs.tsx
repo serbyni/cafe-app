@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { OccasionCardBadge } from "@/components/occasions/occasion-decor";
 
 export type MenuTab = {
   key: string;
@@ -93,12 +94,13 @@ export function MenuTabs({
           hidden={i !== active}
           className="flex flex-col"
         >
-          {tab.rows.map((r) => (
+          {tab.rows.map((r, n) => (
             <li
               key={r.id}
-              className="flex items-start justify-between gap-md border-b py-md motion-safe:animate-word"
+              className="relative flex items-start justify-between gap-md border-b py-md motion-safe:animate-word"
               style={{ borderColor: colors.line }}
             >
+              {n === 0 ? <OccasionCardBadge className="end-1/3 -top-6 h-14 w-14" /> : null}
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-sm">
                   <span

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/menu/schema";
 import type { WebsiteSection } from "@/lib/website/schema";
 import { AccentWords, sameText } from "./accent-words";
 import { MenuTabs, type MenuTab } from "./menu-tabs";
+import { OccasionButtonIcon, OccasionWiggle } from "@/components/occasions/occasion-decor";
 
 type Specialties = Extract<WebsiteSection, { type: "specialties" }>;
 
@@ -80,14 +81,17 @@ export async function MenuList({
           line: c.variant,
         }}
       />
-      <Link
-        href="/menu"
-        className="inline-flex w-fit items-center gap-xs rounded-2xl px-xl py-md text-body-lg font-semibold transition-transform hover:scale-105"
-        style={{ backgroundColor: c.deep, color: c.onDeep }}
-      >
-        <Icon name="restaurant_menu" className="text-icon-xl" /> {t("viewFullMenu")}
-        <Icon name="arrow_forward" className="text-icon-lg" flipRtl />
-      </Link>
+      <OccasionWiggle className="inline-flex w-fit">
+        <Link
+          href="/menu"
+          className="inline-flex w-fit items-center gap-xs rounded-2xl px-xl py-md text-body-lg font-semibold transition-transform hover:scale-105"
+          style={{ backgroundColor: c.deep, color: c.onDeep }}
+        >
+          <Icon name="restaurant_menu" className="text-icon-xl" /> {t("viewFullMenu")}
+          <Icon name="arrow_forward" className="text-icon-lg" flipRtl />
+          <OccasionButtonIcon className="h-6 w-6" />
+        </Link>
+      </OccasionWiggle>
     </section>
   );
 }

@@ -24,6 +24,8 @@ import { cafePalette } from "@/lib/cafes/theme";
 import { publicCafes } from "@/lib/data/services/public-cafes";
 import { translateMenu } from "@/lib/menu/public";
 import { TABLE_COOKIE, TABLE_PICK_COOKIE } from "@/lib/routing/route";
+import { OccasionBanner } from "@/components/occasions/occasion-decor";
+import { OccasionComingSoon } from "@/components/occasions/occasion-coming-soon";
 
 export async function generateMetadata({
   params,
@@ -159,6 +161,7 @@ async function CafeMenu({
             <SwitchTableButton slug={slug} tableLabel={table} c={c} />
           </section>
         ) : null}
+        <OccasionBanner closeLabel={(await getTranslations("site"))("closeGreeting")} />
         {menuOnly ? null : <TrackOrder slug={slug} c={c} />}
         {ordering?.acceptingOrders && !ordering.openNow ? (
           <p
@@ -226,14 +229,21 @@ async function CafeMenu({
           </CartProvider>
         ) : (
           <section className="rounded-2xl bg-surface-container-lowest p-lg text-center shadow-card-warm">
-            <span
-              className="mx-auto mb-sm flex h-12 w-12 items-center justify-center rounded-full"
-              style={{ backgroundColor: c.container, color: c.onContainer }}
+            {/* The occasion's illustration and greeting when the owner chose this part. */}
+            <OccasionComingSoon
+              fallback={
+                <span
+                  className="mx-auto mb-sm flex h-12 w-12 items-center justify-center rounded-full"
+                  style={{ backgroundColor: c.container, color: c.onContainer }}
+                >
+                  <Icon name="restaurant_menu" className="text-icon-xl" />
+                </span>
+              }
+              color={c.primary}
             >
-              <Icon name="restaurant_menu" className="text-icon-xl" />
-            </span>
-            <h1 className="text-headline-md text-on-surface">{t("comingSoonTitle")}</h1>
-            <p className="mt-xs text-body-sm text-on-surface-variant">{t("comingSoonBody")}</p>
+              <h1 className="text-headline-md text-on-surface">{t("comingSoonTitle")}</h1>
+              <p className="mt-xs text-body-sm text-on-surface-variant">{t("comingSoonBody")}</p>
+            </OccasionComingSoon>
           </section>
         )}
       </main>

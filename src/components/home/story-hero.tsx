@@ -10,6 +10,11 @@ import { AccentWords } from "./accent-words";
 import { CoffeeFallback } from "./coffee-fallback";
 import { CoffeeVisual } from "./coffee-visual";
 import { Magnetic } from "./magnetic";
+import {
+  OccasionButtonIcon,
+  OccasionCardBadge,
+  OccasionWiggle,
+} from "@/components/occasions/occasion-decor";
 
 const SECTION_ID = "story-hero";
 const container = "mx-auto w-full max-w-6xl px-gutter md:px-container-margin-desktop";
@@ -109,13 +114,16 @@ export async function StoryHero({
               <div className="flex flex-wrap items-center gap-md">
                 <span className="flex motion-safe:animate-pop" style={after(0)}>
                   <Magnetic className="flex">
-                    <Link
-                      href="/menu"
-                      className="inline-flex items-center justify-center gap-xs rounded-2xl px-xl py-md text-body-lg font-semibold whitespace-nowrap shadow-card-warm transition-transform hover:scale-105"
-                      style={{ backgroundColor: c.deep, color: c.onDeep }}
-                    >
-                      <Icon name="menu_book" className="text-icon-xl" /> {t("viewMenu")}
-                    </Link>
+                    <OccasionWiggle className="flex">
+                      <Link
+                        href="/menu"
+                        className="inline-flex items-center justify-center gap-xs rounded-2xl px-xl py-md text-body-lg font-semibold whitespace-nowrap shadow-card-warm transition-transform hover:scale-105"
+                        style={{ backgroundColor: c.deep, color: c.onDeep }}
+                      >
+                        <Icon name="menu_book" className="text-icon-xl" /> {t("viewMenu")}
+                        <OccasionButtonIcon className="h-6 w-6" />
+                      </Link>
+                    </OccasionWiggle>
                   </Magnetic>
                 </span>
                 {phone ? (
@@ -145,9 +153,10 @@ export async function StoryHero({
           <div key={item.id} className="flex min-h-svh items-end md:items-center">
             <div className={container}>
               <div
-                className="-mx-gutter flex reveal flex-col gap-sm caption-veil px-gutter pt-section pb-xl md:mx-0 md:max-w-card-sm md:bg-none md:px-0 md:pt-0 md:pb-0"
+                className="relative -mx-gutter flex reveal flex-col gap-sm caption-veil px-gutter pt-section pb-xl md:mx-0 md:max-w-card-sm md:bg-none md:px-0 md:pt-0 md:pb-0"
                 style={veil}
               >
+                <OccasionCardBadge className="end-gutter top-lg h-16 w-16 md:-end-4 md:-top-10" />
                 <p className="text-label-sm tracking-widest uppercase" style={{ color: c.primary }}>
                   {t("todayPour")}
                 </p>
