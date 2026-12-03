@@ -183,7 +183,29 @@
     "locationWhy": "To order at a table we check your phone is at the café. Your location isn't saved.",
     "movedTo": "Your order is now at table {label}.",
     "movedFrom": "Moved from table {label}",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "waiter": {
+      "call": "Call a waiter",
+      "title": "Why do you need a waiter?",
+      "reasons": {
+        "question": "I have a question",
+        "bill": "The bill, please",
+        "help": "I need help",
+        "other": "Something else"
+      },
+      "note": "A word for the waiter (optional)",
+      "send": "Call",
+      "sending": "Calling…",
+      "cancel": "Cancel",
+      "waiting": "Waiter called — someone will answer shortly…",
+      "coming": "A waiter is coming to your table",
+      "toast": "A waiter is coming!",
+      "errors": {
+        "tooSoon": "You just called. Try again in a minute.",
+        "closed": "This order is finished.",
+        "generic": "The call could not be sent. Please try again."
+      }
+    }
   },
   "book": {
     "subtitle": "Menu",
