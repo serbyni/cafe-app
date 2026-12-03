@@ -18,11 +18,20 @@ export const FONTS = {
   itemPrice: "700 36px",
   itemDesc: "400 26px",
   itemTags: "500 22px",
+  itemOptions: "500 24px",
   small: "500 24px",
 } as const;
 export type FontKey = keyof typeof FONTS;
 
-export const LINE = { itemName: 44, itemDesc: 34, itemTags: 34, contents: 68 } as const;
+export const LINE = {
+  itemName: 44,
+  itemDesc: 34,
+  itemOptions: 32,
+  itemTags: 34,
+  contents: 68,
+} as const;
+/** At most this many option lines per item (a long list ends with "…"). */
+const OPTION_LINES_MAX = 6;
 export const PHOTO = 168;
 const GAP = 40;
 const TITLE_H = 150;
@@ -37,6 +46,8 @@ export type BookItem = {
   price: string;
   tags: { name: string; icon: string }[];
   image: string | null;
+  /** Option groups, one line each ("Size: Small · Large +1.000 TND"). */
+  options?: string[];
 };
 export type BookCategory = { id: string; name: string; icon: string | null; items: BookItem[] };
 
@@ -47,6 +58,7 @@ export type ItemBlock = {
   height: number;
   nameLines: string[];
   descLines: string[];
+  optionLines: string[];
 };
 
 export type PageSpec =
@@ -107,11 +119,24 @@ function itemBlock(item: BookItem, measure: Measure): Omit<ItemBlock, "y"> {
   const priceW = measure(item.price, "itemPrice") + 24;
   const nameLines = wrap(item.name, "itemName", textW - priceW, 2, measure);
   const descLines = item.description ? wrap(item.description, "itemDesc", textW, 4, measure) : [];
+  const optionLines: string[] = [];
+  for (const o of item.options ?? []) {
+    const left = OPTION_LINES_MAX - optionLines.length;
+    if (left <= 0) break;
+    optionLines.push(...wrap(o, "itemOptions", textW, left, measure));
+  }
   const textH =
     nameLines.length * LINE.itemName +
     descLines.length * LINE.itemDesc +
+    (optionLines.length ? optionLines.length * LINE.itemOptions + 8 : 0) +
     (item.tags.length ? LINE.itemTags + 6 : 0);
-  return { item, height: Math.max(item.image ? PHOTO : 0, textH) + GAP, nameLines, descLines };
+  return {
+    item,
+    height: Math.max(item.image ? PHOTO : 0, textH) + GAP,
+    nameLines,
+    descLines,
+    optionLines,
+  };
 }
 
 export type BookInput = {

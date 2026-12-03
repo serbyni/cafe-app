@@ -25,6 +25,7 @@ import { publicCafes } from "@/lib/data/services/public-cafes";
 import { translateMenu } from "@/lib/menu/public";
 import { TABLE_COOKIE, TABLE_PICK_COOKIE } from "@/lib/routing/route";
 import { OccasionBanner } from "@/components/occasions/occasion-decor";
+import { optionLines } from "@/lib/menu/option-text";
 import { OccasionComingSoon } from "@/components/occasions/occasion-coming-soon";
 
 export async function generateMetadata({
@@ -110,6 +111,10 @@ async function CafeMenu({
             .filter((x) => !!x)
             .map((x) => ({ name: x!.name, icon: x!.icon })),
           image: it.image ? mediaUrl(it.image.path) : null,
+          options: optionLines(it.options, menu.currency, {
+            soldOut: t("optionSoldOut"),
+            line: (group, choices) => t("optionLine", { group, choices }),
+          }),
         })),
       })),
     };
