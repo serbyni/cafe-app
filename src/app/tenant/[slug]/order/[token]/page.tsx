@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { SiteHeader, SuspendedCafe } from "@/components/cafe/site";
+import { CallWaiter } from "@/components/order/call-waiter";
 import { ChangeTable } from "@/components/order/change-table";
 import { NotifyButton } from "@/components/order/notify-button";
 import { OrderLive } from "@/components/order/order-live";
@@ -46,6 +47,8 @@ async function OrderPage({
     ? await publicCafes.wheel(slug, (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null, token)
     : null;
   const canSpin = !!wheel && wheel.enabled && wheel.can.order;
+  const tableOpen = order.kind === "table" && !closed;
+  const call = tableOpen ? await publicCafes.waiterCall(slug, token) : null;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -110,6 +113,7 @@ async function OrderPage({
               {(await getTranslations("order"))("movedFrom", { label: order.movedFromLabel })}
             </p>
           ) : null}
+          {tableOpen ? <CallWaiter slug={slug} token={token} call={call} c={c} /> : null}
           {order.kind === "table" && !closed ? (
             <ChangeTable slug={slug} token={token} tableLabel={order.tableLabel} c={c} />
           ) : null}

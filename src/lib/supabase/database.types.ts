@@ -324,6 +324,11 @@ export type Database = {
         Returns: Json;
       };
       get_public_tables: { Args: { p_slug: string }; Returns: Json };
+      call_waiter: {
+        Args: { p_note?: string; p_reason: string; p_slug: string; p_token: string };
+        Returns: Json;
+      };
+      get_public_waiter_call: { Args: { p_slug: string; p_token: string }; Returns: Json };
       move_order_table: {
         Args: {
           p_slug: string;

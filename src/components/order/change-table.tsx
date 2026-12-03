@@ -66,18 +66,16 @@ export function ChangeTable({
             setLocating(true);
             const s = await locate();
             setLocating(false);
-            if (!isSpot(s)) {
-              setError(spotText(t, s));
-              return;
-            }
-            const r = await moveOrderAction(slug, token, tb.id, s);
+            // No position: still sent (the café may accept any distance).
+            const r = await moveOrderAction(slug, token, tb.id, isSpot(s) ? s : null);
             if (r.ok) {
               setDone(r.label);
               setOpen(false);
               router.refresh();
               return;
             }
-            if (r.error === "location" || r.error === "tooFar") setError(spotText(t, r));
+            if (r.error === "location" && !isSpot(s)) setError(spotText(t, s));
+            else if (r.error === "location" || r.error === "tooFar") setError(spotText(t, r));
             else if (r.error === "taken") {
               setError(t("errors.tableTaken"));
               setReloadKey((k) => k + 1);

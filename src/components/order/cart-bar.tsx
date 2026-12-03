@@ -15,7 +15,7 @@ import { pointsFor, type MyRewards } from "@/lib/marketing/rewards";
 import { Icon } from "@/components/ui/icon";
 import { cartCount, cartTotal, rememberOrder } from "@/lib/cart/cart";
 import type { CafePalette } from "@/lib/cafes/theme";
-import { isSpot, locate } from "@/lib/location/location";
+import { isSpot, locate, type SpotError } from "@/lib/location/location";
 import { formatPrice } from "@/lib/menu/schema";
 import { useCart } from "./cart-context";
 import { spotText } from "./spot-text";
@@ -115,16 +115,16 @@ export function CartBar({
     start(async () => {
       setError(null);
       // Table order: the phone must be at the café (checked by the database, never stored).
+      // No position: still sent — the café may accept any distance; if not, the database
+      // refuses and the browser's reason is shown.
       let spot = null;
+      let noSpot: SpotError | null = null;
       if (tableLabel) {
         setLocating(true);
         const s = await locate();
         setLocating(false);
-        if (!isSpot(s)) {
-          setError({ text: spotText(t, s) });
-          return;
-        }
-        spot = s;
+        if (isSpot(s)) spot = s;
+        else noSpot = s;
       }
       const r = await placeOrderAction(slug, {
         spot,
@@ -141,6 +141,10 @@ export function CartBar({
           note: l.note,
         })),
       });
+      if (!r.ok && r.error === "location" && noSpot) {
+        setError({ text: spotText(t, noSpot) });
+        return;
+      }
       if (!r.ok && r.error === "voucher") {
         setVoucher(null);
         setVoucherRejected(r.reason === "item_missing" ? "item_missing" : "not_found");

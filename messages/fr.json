@@ -183,7 +183,29 @@
     "locationWhy": "Pour commander à table, nous vérifions que votre téléphone est au café. Votre position n'est pas enregistrée.",
     "movedTo": "Votre commande est maintenant à la table {label}.",
     "movedFrom": "Déplacée depuis la table {label}",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "waiter": {
+      "call": "Appeler un serveur",
+      "title": "Pourquoi appelez-vous un serveur ?",
+      "reasons": {
+        "question": "J'ai une question",
+        "bill": "L'addition, s'il vous plaît",
+        "help": "J'ai besoin d'aide",
+        "other": "Autre chose"
+      },
+      "note": "Un mot pour le serveur (facultatif)",
+      "send": "Appeler",
+      "sending": "Appel…",
+      "cancel": "Annuler",
+      "waiting": "Serveur appelé — on vous répond dans un instant…",
+      "coming": "Un serveur arrive à votre table",
+      "toast": "Un serveur arrive !",
+      "errors": {
+        "tooSoon": "Vous venez d'appeler. Réessayez dans une minute.",
+        "closed": "Cette commande est terminée.",
+        "generic": "L'appel n'a pas pu être envoyé. Réessayez."
+      }
+    }
   },
   "book": {
     "subtitle": "Menu",

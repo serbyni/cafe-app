@@ -29,6 +29,7 @@ import {
 const orderingSchema = openingSchema.extend({ acceptingOrders: z.boolean() });
 export type Ordering = z.infer<typeof orderingSchema>;
 import { unwrap } from "../errors";
+import { waiterCallSchema, type WaiterCall } from "@/lib/orders/waiter";
 
 /** What a café shows its customers (get_public_cafe). Suspended cafés: name + colours only. */
 export type PublicCafe =
@@ -391,6 +392,39 @@ export class PublicCafesService {
     return parsed.success ? parsed.data : null;
   }
 
+  /** The customer's current waiter call (open or accepted), or null. */
+  async waiterCall(slug: string, token: string): Promise<WaiterCall | null> {
+    if (!isCafeSlug(slug) || !/^[0-9a-f]{32}$/.test(token)) return null;
+    const { data, error } = await rpcPublic("get_public_waiter_call", {
+      p_slug: slug,
+      p_token: token,
+    });
+    if (error || !data) return null;
+    const parsed = waiterCallSchema.safeParse(data);
+    return parsed.success ? parsed.data : null;
+  }
+
+  /**
+   * Calls a waiter to the order's table (token = the proof). Errors keep the database code:
+   * invalid_status (order closed) | already_called | too_soon | invalid_input | forbidden.
+   */
+  async callWaiter(
+    slug: string,
+    token: string,
+    reason: string,
+    note: string,
+  ): Promise<{ ok: true; call: WaiterCall } | { ok: false; code: string }> {
+    const { data, error } = await rpcPublic("call_waiter", {
+      p_slug: slug,
+      p_token: token,
+      p_reason: reason,
+      p_note: note,
+    });
+    if (error) return { ok: false, code: error.message };
+    const parsed = waiterCallSchema.safeParse(data);
+    return parsed.success ? { ok: true, call: parsed.data } : { ok: false, code: "unknown" };
+  }
+
   /** Saves this phone for push notifications of the order (needs the order's secret token). */
   async saveOrderPush(
     slug: string,
@@ -536,5 +570,19 @@ export async function notifyTableMoved(slug: string, token: string): Promise<voi
     });
   } catch {
     /* platform unreachable: the board still updates live */
+  }
+}
+
+/** Asks the platform app to push a customer's waiter call to the café's devices. */
+export async function notifyWaiterCall(slug: string, token: string): Promise<void> {
+  try {
+    await fetch(new URL("/api/push/waiter-call", publicEnv().NEXT_PUBLIC_PLATFORM_URL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug, token }),
+      cache: "no-store",
+    });
+  } catch {
+    /* platform unreachable: the staff still get the in-app notification */
   }
 }

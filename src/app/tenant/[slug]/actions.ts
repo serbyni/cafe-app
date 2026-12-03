@@ -10,6 +10,7 @@ import { LANG_COOKIE, LANG_COOKIE_MAX_AGE } from "@/i18n/config";
 import {
   notifyNewOrder,
   notifyTableMoved,
+  notifyWaiterCall,
   publicCafes,
   requestCustomerCode,
   type PromoCheck,
@@ -23,6 +24,7 @@ import {
   TABLE_COOKIE_MAX_AGE,
   TABLE_PICK_COOKIE,
 } from "@/lib/routing/route";
+import { WAITER_NOTE_MAX, WAITER_REASONS, type WaiterCall } from "@/lib/orders/waiter";
 
 /** Remembers the visitor's language on this café's site (host-only cookie, one year). */
 export async function setLanguageAction(locale: string): Promise<void> {
@@ -232,6 +234,35 @@ export async function moveOrderAction(
   const f = spotFailure(r.code, r.detail);
   if (f) return f;
   if (r.code === "table_taken" || r.code === "invalid_input") return { ok: false, error: "taken" };
+  if (r.code === "invalid_status") return { ok: false, error: "closed" };
+  return { ok: false, error: "generic" };
+}
+
+export type CallWaiterResult =
+  | { ok: true; call: WaiterCall }
+  | { ok: false; error: "already" | "tooSoon" | "closed" | "generic" };
+
+/** Order page: calls a waiter to the table (staff on duty are notified, devices pushed). */
+export async function callWaiterAction(
+  slug: string,
+  token: string,
+  reason: string,
+  note: string,
+): Promise<CallWaiterResult> {
+  const text = typeof note === "string" ? note.trim() : "";
+  if (
+    !/^[0-9a-f]{32}$/.test(token) ||
+    !(WAITER_REASONS as readonly string[]).includes(reason) ||
+    text.length > WAITER_NOTE_MAX
+  )
+    return { ok: false, error: "generic" };
+  const r = await publicCafes.callWaiter(slug, token, reason, text);
+  if (r.ok) {
+    after(() => notifyWaiterCall(slug, token));
+    return r;
+  }
+  if (r.code === "already_called") return { ok: false, error: "already" };
+  if (r.code === "too_soon") return { ok: false, error: "tooSoon" };
   if (r.code === "invalid_status") return { ok: false, error: "closed" };
   return { ok: false, error: "generic" };
 }
