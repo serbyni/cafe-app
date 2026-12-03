@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { SceneCard, SceneColors } from "./coffee-scene";
+import type { SceneColors } from "./coffee-scene";
 
 /*
- * Hero illustration. The light SVG cup (children) shows at once. Capable devices (wide screen,
- * enough memory, no data saver, WebGL, motion allowed) then load the live 3D scene after the page
- * has loaded and the browser is idle, and cross-fade to it. three.js is only downloaded then.
+ * Hero illustration. The still poster (children) shows at once. Capable devices — phones
+ * included — load the live 3D scene on the visitor's first interaction (touch, scroll, mouse
+ * move) and cross-fade to it: enough memory and cores, WebGL 2, no data saver, motion allowed.
+ * three.js is only downloaded then. The camera follows the scroll progress of the hero section.
  */
 
 const noop = () => () => {};
@@ -19,44 +20,63 @@ function canRunLive(): boolean {
   };
   const cv = document.createElement("canvas");
   liveCache =
-    window.matchMedia("(min-width: 1024px)").matches &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !nav.connection?.saveData &&
+    // Unknown (Safari) counts as enough.
     (nav.deviceMemory ?? 8) >= 4 &&
-    !!(cv.getContext("webgl2") || cv.getContext("webgl"));
+    (nav.hardwareConcurrency ?? 4) >= 4 &&
+    !!cv.getContext("webgl2");
   return liveCache;
 }
 
-function afterLoadAndIdle(cb: () => void): () => void {
-  let cancelled = false;
-  let id = 0;
-  const hasIdle = typeof window.requestIdleCallback === "function";
-  const run = () => {
-    if (cancelled) return;
-    id = hasIdle ? window.requestIdleCallback(cb, { timeout: 2500 }) : window.setTimeout(cb, 1200);
+/**
+ * Start on the visitor's first interaction — a touch, scroll, key press or (computers) a mouse
+ * move — the poster shows until then, so building the scene never competes with the page
+ * becoming usable.
+ */
+function onFirstInteraction(cb: () => void): () => void {
+  const events = [
+    "pointerdown",
+    "pointermove",
+    "touchstart",
+    "scroll",
+    "keydown",
+    "wheel",
+  ] as const;
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    stop();
+    cb();
   };
-  if (document.readyState === "complete") run();
-  else window.addEventListener("load", run, { once: true });
-  return () => {
-    cancelled = true;
-    window.removeEventListener("load", run);
-    if (hasIdle) window.cancelIdleCallback(id);
-    else window.clearTimeout(id);
-  };
+  const stop = () => events.forEach((e) => window.removeEventListener(e, go));
+  events.forEach((e) => window.addEventListener(e, go, { passive: true, once: true }));
+  return stop;
+}
+
+/** Scroll progress (0–1) through the element: 0 when its top reaches the top of the screen. */
+function progressOf(el: HTMLElement | null): number {
+  if (!el) return 0;
+  const r = el.getBoundingClientRect();
+  const span = r.height - window.innerHeight;
+  return span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0;
 }
 
 export function CoffeeVisual({
   colors,
-  card,
-  rtl,
   label,
+  sectionId,
+  className = "relative",
   children,
 }: {
   colors: SceneColors;
-  card: SceneCard;
-  rtl: boolean;
   label: string;
-  /** Light illustration shown until (or instead of) the live scene. */
+  /** id of the pinned hero section whose scroll drives the camera. */
+  sectionId: string;
+  /** Size and position (must make it a positioned box: relative by default). */
+  className?: string;
+  /** Still poster shown until (or instead of) the live scene. */
   children: ReactNode;
 }) {
   const live = useSyncExternalStore(noop, canRunLive, () => false);
@@ -68,13 +88,15 @@ export function CoffeeVisual({
     let scene: { pause: () => void; resume: () => void; dispose: () => void } | null = null;
     let io: IntersectionObserver | null = null;
     let disposed = false;
-    const cancel = afterLoadAndIdle(async () => {
+    const section = document.getElementById(sectionId);
+    const compact = window.innerWidth < 768;
+    const cancel = onFirstInteraction(async () => {
       const { createCoffeeScene } = await import("./coffee-scene");
       if (disposed || !host.current) return;
       scene = createCoffeeScene(host.current, {
         colors,
-        card,
-        rtl,
+        progress: () => progressOf(section),
+        compact,
         onFirstFrame: () => setReady(true),
       });
       io = new IntersectionObserver(([e]) => (e.isIntersecting ? scene?.resume() : scene?.pause()));
@@ -86,10 +108,10 @@ export function CoffeeVisual({
       io?.disconnect();
       scene?.dispose();
     };
-  }, [live, colors, card, rtl]);
+  }, [live, colors, sectionId]);
 
   return (
-    <div role="img" aria-label={label} className="relative aspect-square w-full">
+    <div role="img" aria-label={label} className={className}>
       <div
         className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}
       >

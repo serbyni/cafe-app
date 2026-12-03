@@ -41,7 +41,13 @@
     "closedNow": "Closed right now",
     "sceneAlt": "A steaming cup of coffee, coffee beans and the café's menu card",
     "sceneMenu": "Menu",
-    "scroll": "Scroll"
+    "scroll": "Scroll",
+    "todayPour": "Today's pour",
+    "popular": "Popular",
+    "menuEyebrow": "On the menu",
+    "storyEyebrow": "Our story",
+    "more": "More",
+    "stepLabel": "Step {n}"
   },
   "menu": {
     "title": "{name} · Menu",

@@ -41,7 +41,13 @@
     "closedNow": "Fermé pour le moment",
     "sceneAlt": "Une tasse de café fumante, des grains de café et la carte du café",
     "sceneMenu": "La carte",
-    "scroll": "Défiler"
+    "scroll": "Défiler",
+    "todayPour": "Aujourd'hui",
+    "popular": "Populaires",
+    "menuEyebrow": "À la carte",
+    "storyEyebrow": "Notre histoire",
+    "more": "Plus",
+    "stepLabel": "Étape {n}"
   },
   "menu": {
     "title": "{name} · Menu",

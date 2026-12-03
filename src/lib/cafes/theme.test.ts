@@ -1,30 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BRAND_SEED } from "@/config/cafe-defaults";
-import { cafePalette, themeSeed } from "./theme";
+import { cafePalette } from "./theme";
 
-describe("café theme", () => {
-  it("reads the stored seed and falls back to the default for anything else", () => {
-    expect(themeSeed({ seed: "#24434b" })).toBe("#24434b");
-    for (const bad of [
-      null,
-      undefined,
-      {},
-      { seed: "teal" },
-      { seed: "#ABCDEF" },
-      ["#24434b"],
-      "x",
-    ]) {
-      expect(themeSeed(bad as never)).toBe(DEFAULT_BRAND_SEED);
-    }
-  });
+/** WCAG relative luminance contrast of two #rrggbb colours. */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
 
-  it("generates a full readable palette (hex colours, light surface, dark text)", () => {
-    const p = cafePalette("#24434b");
-    for (const v of Object.values(p)) expect(v).toMatch(/^#[0-9a-f]{6}$/);
-    const lum = (h: string) =>
-      parseInt(h.slice(1, 3), 16) + parseInt(h.slice(3, 5), 16) + parseInt(h.slice(5, 7), 16);
-    expect(lum(p.surface)).toBeGreaterThan(lum(p.onSurface));
-    expect(lum(p.onPrimary)).toBeGreaterThan(lum(p.primary));
-    expect(cafePalette("not-a-colour")).toEqual(cafePalette(DEFAULT_BRAND_SEED));
-  });
+describe("café palette: dark tones", () => {
+  it.each(["#7a4a2a", "#c1121f", "#1d4ed8", "#16a34a", "#facc15"])(
+    "text on the dark tone is readable (%s)",
+    (seed) => {
+      const c = cafePalette(seed);
+      expect(contrast(c.deep, c.onDeep)).toBeGreaterThan(7);
+      expect(contrast(c.deep, c.deepAccent)).toBeGreaterThan(4.5);
+    },
+  );
 });

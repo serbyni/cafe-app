@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 /*
- * Café home hero, live 3D (three.js, no React): a cup and saucer in the café's colours with
- * steam, coffee beans orbiting, and a floating menu card (café name + featured items, in the
- * visitor's language). Gentle float, follows the pointer and the scroll. Built from code: no
- * downloaded models or fonts. `pause()` / `resume()` when it leaves / enters the screen.
+ * Café home hero, live 3D (three.js, no React): a glazed ceramic cup and saucer in the café's
+ * colours, a latte-art surface (drawn in code), coffee beans drifting down around it and a soft
+ * contact shadow. The camera follows the page: from a ¾ side view it turns to a top view of the
+ * latte art while the visitor scrolls through the hero, then back. Gentle float + pointer
+ * parallax. `pause()` / `resume()` when it leaves / enters the screen. No downloaded models.
  */
 
 export type SceneColors = {
@@ -13,201 +15,260 @@ export type SceneColors = {
   container: string;
   surface: string;
   variant: string;
+  deep: string;
 };
-export type SceneCard = { title: string; label: string; items: { name: string; price: string }[] };
 
 export type CoffeeScene = { pause: () => void; resume: () => void; dispose: () => void };
 
-function cardTexture(
-  card: SceneCard,
-  c: SceneColors,
-  rtl: boolean,
-  font: string,
-): THREE.CanvasTexture {
-  const W = 640;
-  const H = 820;
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * Camera elevation (radians) for a hero scroll progress 0–1: ¾ view at the start, top view in
+ * the middle of the story, back to ¾ at the end.
+ */
+export function elevationFor(progress: number): number {
+  const p = clamp(progress);
+  const up = smooth(clamp(p / 0.4));
+  const down = smooth(clamp((p - 0.7) / 0.3));
+  const side = 0.42;
+  const top = 1.45;
+  return side + (top - side) * (up - down * up);
+}
+
+/** Latte art: crema with a milk rosetta, drawn on a canvas. */
+function latteTexture(): THREE.CanvasTexture {
+  const S = 512;
   const cv = document.createElement("canvas");
-  cv.width = W;
-  cv.height = H;
+  cv.width = cv.height = S;
   const g = cv.getContext("2d")!;
-  g.direction = rtl ? "rtl" : "ltr";
-  const x0 = rtl ? W - 56 : 56;
-  g.textAlign = rtl ? "right" : "left";
-  g.fillStyle = c.surface;
-  g.beginPath();
-  g.roundRect(0, 0, W, H, 48);
-  g.fill();
-  g.fillStyle = c.primary;
-  g.beginPath();
-  g.roundRect(0, 0, W, 210, [48, 48, 0, 0]);
-  g.fill();
-  g.fillStyle = c.onPrimary;
-  g.font = `600 30px ${font}`;
-  g.fillText(card.label.toUpperCase(), x0, 92);
-  g.font = `800 54px ${font}`;
-  g.fillText(card.title.slice(0, 18), x0, 160);
-  card.items.slice(0, 4).forEach((it, i) => {
-    const y = 300 + i * 128;
-    g.fillStyle = c.container;
+  const c = S / 2;
+  const crema = g.createRadialGradient(c, c, 20, c, c, c);
+  crema.addColorStop(0, "#c89a6a");
+  crema.addColorStop(0.75, "#a8703f");
+  crema.addColorStop(1, "#6b3f1d");
+  g.fillStyle = crema;
+  g.fillRect(0, 0, S, S);
+  // Rosetta: stacked milk hearts shrinking towards the top, then the stem.
+  g.fillStyle = "rgba(250,244,234,0.95)";
+  for (let i = 0; i < 6; i++) {
+    const y = c + 120 - i * 42;
+    const w = 150 - i * 20;
     g.beginPath();
-    g.arc(rtl ? W - 86 : 86, y - 12, 30, 0, Math.PI * 2);
+    g.moveTo(c, y + w * 0.55);
+    g.bezierCurveTo(c - w * 1.05, y + w * 0.1, c - w * 0.7, y - w * 0.75, c, y - w * 0.25);
+    g.bezierCurveTo(c + w * 0.7, y - w * 0.75, c + w * 1.05, y + w * 0.1, c, y + w * 0.55);
     g.fill();
-    g.fillStyle = c.primary;
-    g.font = `700 36px ${font}`;
-    g.fillText(it.name.slice(0, 20), rtl ? W - 136 : 136, y - 6);
-    g.font = `600 30px ${font}`;
-    g.globalAlpha = 0.75;
-    g.fillText(it.price, rtl ? W - 136 : 136, y + 34);
-    g.globalAlpha = 1;
-  });
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(200,154,106,0.35)";
+    g.beginPath();
+    g.ellipse(c, y + w * 0.05, w * 0.55, w * 0.18, 0, 0, Math.PI * 2);
+    g.fill();
+    g.globalCompositeOperation = "source-over";
+    g.fillStyle = "rgba(250,244,234,0.95)";
+  }
+  g.strokeStyle = "rgba(250,244,234,0.9)";
+  g.lineWidth = 7;
+  g.beginPath();
+  g.moveTo(c, c + 190);
+  g.quadraticCurveTo(c + 6, c, c, c - 175);
+  g.stroke();
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
 
-function steamTexture(): THREE.CanvasTexture {
+/** Soft round shadow under the saucer. */
+function shadowTexture(): THREE.CanvasTexture {
   const cv = document.createElement("canvas");
-  cv.width = cv.height = 128;
+  cv.width = cv.height = 256;
   const g = cv.getContext("2d")!;
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, "rgba(255,255,255,0.9)");
-  grd.addColorStop(1, "rgba(255,255,255,0)");
+  const grd = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  grd.addColorStop(0, "rgba(40,24,12,0.45)");
+  grd.addColorStop(0.6, "rgba(40,24,12,0.15)");
+  grd.addColorStop(1, "rgba(40,24,12,0)");
   g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
+  g.fillRect(0, 0, 256, 256);
   return new THREE.CanvasTexture(cv);
 }
 
 export function createCoffeeScene(
   host: HTMLElement,
-  opts: { colors: SceneColors; card: SceneCard; rtl: boolean; onFirstFrame?: () => void },
+  opts: {
+    colors: SceneColors;
+    /** Hero scroll progress 0–1 (read every frame). */
+    progress: () => number;
+    /** Phones: fewer beans and a lower pixel ratio. */
+    compact: boolean;
+    onFirstFrame?: () => void;
+  },
 ): CoffeeScene {
-  const { colors: c, card, rtl } = opts;
+  const { colors: c, compact } = opts;
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !compact,
     alpha: true,
-    powerPreference: "low-power",
+    powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, compact ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
   host.appendChild(renderer.domElement);
   renderer.domElement.style.width = "100%";
   renderer.domElement.style.height = "100%";
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-  camera.position.set(0, 0.35, 6.2);
+  const disposables: { dispose: () => void }[] = [];
+  const keep = <T extends { dispose: () => void }>(x: T) => {
+    disposables.push(x);
+    return x;
+  };
 
-  scene.add(new THREE.AmbientLight(0xffffff, 1.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(3, 5, 4);
+  const scene = new THREE.Scene();
+  // Soft studio reflections on wider screens; phones use plain lights (cheaper to build).
+  if (!compact) {
+    const pmrem = keep(new THREE.PMREMGenerator(renderer));
+    scene.environment = keep(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
+  } else {
+    scene.add(new THREE.HemisphereLight(0xfff7ee, 0x8a6a55, 1.6));
+  }
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+
+  const key = new THREE.DirectionalLight(0xffffff, 1.4);
+  key.position.set(3, 6, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(new THREE.Color(c.container), 0.9);
-  rim.position.set(-4, 1, -2);
-  scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
 
   const root = new THREE.Group();
   scene.add(root);
-  const disposables: { dispose: () => void }[] = [];
-  const mat = (
-    color: string,
-    roughness = 0.35,
-    extra: THREE.MeshStandardMaterialParameters = {},
-  ) => {
-    const m = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(color),
-      roughness,
-      ...extra,
-    });
-    disposables.push(m);
-    return m;
-  };
-  const geo = <T extends THREE.BufferGeometry>(g: T) => {
-    disposables.push(g);
-    return g;
-  };
 
-  // Cup (turned profile), handle, coffee, saucer.
-  const cup = new THREE.Group();
-  cup.position.set(rtl ? 0.9 : -0.9, -0.55, 0);
-  root.add(cup);
-  const profile = [
-    [0, 0],
-    [0.5, 0],
-    [0.56, 0.08],
-    [0.72, 0.86],
-    [0.68, 0.86],
-    [0.53, 0.1],
-    [0, 0.1],
+  // Cup: a turned profile with a wall thickness (outer down, then inner back up).
+  const cream = new THREE.Color(c.surface).lerp(new THREE.Color("#ffffff"), 0.55);
+  const glaze = (color: THREE.Color | string, roughness = 0.22) =>
+    keep(
+      compact
+        ? new THREE.MeshStandardMaterial({
+            color: new THREE.Color(color),
+            roughness: roughness + 0.1,
+            side: THREE.DoubleSide,
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color: new THREE.Color(color),
+            roughness,
+            clearcoat: 0.8,
+            clearcoatRoughness: 0.12,
+            side: THREE.DoubleSide,
+          }),
+    );
+  const segments = compact ? 48 : 96;
+  const outer = [
+    [0.0, 0.0],
+    [0.46, 0.0],
+    [0.52, 0.05],
+    [0.7, 0.9],
+    [0.74, 0.96],
+    [0.71, 0.98],
+    [0.66, 0.93],
+    [0.49, 0.12],
+    [0.0, 0.12],
   ].map(([x, y]) => new THREE.Vector2(x, y));
-  const body = new THREE.Mesh(
-    geo(new THREE.LatheGeometry(profile, 64)),
-    mat(c.surface, 0.18, { side: THREE.DoubleSide }),
-  );
-  cup.add(body);
+  const cup = new THREE.Group();
+  root.add(cup);
+  cup.add(new THREE.Mesh(keep(new THREE.LatheGeometry(outer, segments)), glaze(cream)));
+  // Brand-colour base band, like a dipped glaze: follows the cup's outline (radius 0.52 at
+  // y 0.05 → 0.70 at y 0.90), just outside it, from the foot to about 40 % of the height.
+  const wall = (y: number) => 0.52 + ((y - 0.05) * 0.18) / 0.85;
   const band = new THREE.Mesh(
-    geo(new THREE.CylinderGeometry(0.705, 0.66, 0.16, 64, 1, true)),
-    mat(c.primary, 0.3),
+    keep(
+      new THREE.CylinderGeometry(wall(0.44) + 0.012, wall(0.05) + 0.012, 0.39, segments, 1, true),
+    ),
+    glaze(c.primary, 0.3),
   );
-  band.position.y = 0.6;
+  band.position.y = 0.245;
   cup.add(band);
-  const coffee = new THREE.Mesh(geo(new THREE.CircleGeometry(0.67, 48)), mat(c.primary, 0.25));
-  coffee.rotation.x = -Math.PI / 2;
-  coffee.position.y = 0.78;
-  cup.add(coffee);
   const handle = new THREE.Mesh(
-    geo(new THREE.TorusGeometry(0.22, 0.055, 16, 40, Math.PI * 1.3)),
-    mat(c.surface, 0.18),
+    keep(new THREE.TorusGeometry(0.2, 0.055, 24, 48, Math.PI * 1.25)),
+    glaze(cream),
   );
-  handle.position.set(0.74, 0.46, 0);
-  handle.rotation.z = -Math.PI * 0.65;
+  handle.position.set(0.74, 0.5, 0);
+  handle.rotation.z = -Math.PI * 0.62;
   cup.add(handle);
-  const saucer = new THREE.Mesh(
-    geo(new THREE.CylinderGeometry(1.15, 0.95, 0.08, 64)),
-    mat(c.variant, 0.3),
+  const coffee = new THREE.Mesh(
+    keep(new THREE.CircleGeometry(0.665, segments)),
+    keep(
+      new THREE.MeshPhysicalMaterial({
+        map: keep(latteTexture()),
+        roughness: 0.35,
+        clearcoat: 0.4,
+      }),
+    ),
   );
-  saucer.position.y = -0.04;
-  cup.add(saucer);
+  coffee.rotation.x = -Math.PI / 2;
+  coffee.rotation.z = Math.PI;
+  coffee.position.y = 0.86;
+  cup.add(coffee);
+  const saucerProfile = [
+    [0.0, 0.0],
+    [0.62, 0.0],
+    [1.02, 0.05],
+    [1.25, 0.13],
+    [1.27, 0.16],
+    [1.2, 0.15],
+    [0.95, 0.09],
+    [0.6, 0.06],
+    [0.0, 0.06],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  const saucer = new THREE.Mesh(
+    keep(new THREE.LatheGeometry(saucerProfile, segments)),
+    glaze(cream),
+  );
+  saucer.position.y = -0.06;
+  root.add(saucer);
+  const shadow = new THREE.Mesh(
+    keep(new THREE.PlaneGeometry(3.4, 3.4)),
+    keep(
+      new THREE.MeshBasicMaterial({
+        map: keep(shadowTexture()),
+        transparent: true,
+        depthWrite: false,
+      }),
+    ),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = -0.07;
+  root.add(shadow);
 
-  // Steam: soft sprites rising and fading.
-  const steamTex = steamTexture();
-  disposables.push(steamTex);
-  const puffs = Array.from({ length: 7 }, (_, i) => {
-    const m = new THREE.SpriteMaterial({
-      map: steamTex,
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
-    disposables.push(m);
-    const s = new THREE.Sprite(m);
-    s.userData.phase = i / 7;
-    cup.add(s);
-    return s;
+  // Beans drifting down around the cup (instanced).
+  const beanCount = compact ? 12 : 22;
+  const beanGeo = keep(new THREE.SphereGeometry(0.1, 24, 16));
+  beanGeo.scale(0.72, 0.5, 1);
+  const beans = new THREE.InstancedMesh(
+    beanGeo,
+    keep(
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color("#3a1d0e"),
+        roughness: 0.35,
+        clearcoat: 0.6,
+      }),
+    ),
+    beanCount,
+  );
+  root.add(beans);
+  const seeds = Array.from({ length: beanCount }, (_, i) => {
+    const a = (i / beanCount) * Math.PI * 2 + (i % 3) * 0.4;
+    const r = 1.4 + ((i * 37) % 10) / 10;
+    return {
+      x: Math.cos(a) * r,
+      z: Math.sin(a) * r * 0.8 - 0.3,
+      y0: ((i * 53) % 100) / 100,
+      speed: 0.05 + ((i * 17) % 10) / 160,
+      spin: 0.4 + ((i * 29) % 10) / 12,
+      size: 0.8 + ((i * 11) % 10) / 14,
+    };
   });
-
-  // Beans orbiting the cup.
-  const beanGeo = geo(new THREE.SphereGeometry(0.11, 20, 14));
-  beanGeo.scale(1, 0.62, 0.78);
-  const beans = new THREE.InstancedMesh(beanGeo, mat(c.primary, 0.45), 14);
-  cup.add(beans);
   const dummy = new THREE.Object3D();
 
-  // Floating menu card.
-  const font = getComputedStyle(document.body).fontFamily || "sans-serif";
-  const cardTex = cardTexture(card, c, rtl, font);
-  disposables.push(cardTex);
-  const cardMesh = new THREE.Mesh(
-    geo(new THREE.PlaneGeometry(1.6, 2.05)),
-    new THREE.MeshBasicMaterial({ map: cardTex, transparent: true, toneMapped: false }),
-  );
-  disposables.push(cardMesh.material as THREE.Material);
-  cardMesh.position.set(rtl ? -1.15 : 1.15, 0.35, -0.2);
-  cardMesh.rotation.set(0, rtl ? 0.32 : -0.32, rtl ? -0.05 : 0.05);
-  root.add(cardMesh);
-
-  // Size, pointer, scroll.
+  // Size, pointer.
   const resize = () => {
     const w = host.clientWidth || 1;
     const h = host.clientHeight || 1;
@@ -220,32 +281,38 @@ export function createCoffeeScene(
   ro.observe(host);
   const pointer = { x: 0, y: 0 };
   const onPointer = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
   };
   window.addEventListener("pointermove", onPointer, { passive: true });
 
   const clock = new THREE.Clock();
+  const target = new THREE.Vector3(0, 0.45, 0);
+  let elev = elevationFor(opts.progress());
+  let yaw = 0;
   let first = true;
   const frame = () => {
     const t = clock.getElapsedTime();
-    const scroll = Math.min(1, window.scrollY / (window.innerHeight || 1));
-    root.position.y = Math.sin(t * 0.9) * 0.08 - scroll * 0.6;
-    root.rotation.y += ((rtl ? -1 : 1) * pointer.x * 0.35 + scroll * 0.6 - root.rotation.y) * 0.05;
-    root.rotation.x += (pointer.y * 0.12 - root.rotation.x) * 0.05;
-    cardMesh.position.y = 0.35 + Math.sin(t * 1.3 + 1) * 0.08;
-    cup.rotation.y = Math.sin(t * 0.4) * 0.15;
-    puffs.forEach((p) => {
-      const k = (t * 0.22 + p.userData.phase) % 1;
-      p.position.set(Math.sin((k + p.userData.phase) * 6) * 0.12, 0.95 + k * 1.3, 0);
-      p.scale.setScalar(0.35 + k * 0.7);
-      p.material.opacity = 0.45 * Math.sin(Math.PI * k);
-    });
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2 + t * 0.35;
-      const r = 1.45 + Math.sin(i * 1.7) * 0.15;
-      dummy.position.set(Math.cos(a) * r, 0.25 + Math.sin(a * 2 + i) * 0.25, Math.sin(a) * r);
-      dummy.rotation.set(t + i, t * 0.6 + i, 0);
+    // Camera: eased towards the scroll-driven elevation, slight pointer yaw.
+    elev += (elevationFor(opts.progress()) - elev) * 0.08;
+    yaw += (pointer.x * 0.35 - yaw) * 0.05;
+    // Further away on narrow (portrait) screens so the whole saucer fits.
+    const dist = camera.aspect < 0.8 ? 7.4 : 5.6;
+    camera.position.set(
+      Math.sin(yaw) * Math.cos(elev) * dist,
+      target.y + Math.sin(elev) * dist,
+      Math.cos(yaw) * Math.cos(elev) * dist,
+    );
+    camera.lookAt(target);
+    root.position.y = Math.sin(t * 0.9) * 0.05;
+    cup.rotation.y = Math.sin(t * 0.35) * 0.12 + pointer.y * 0.05;
+    for (let i = 0; i < beanCount; i++) {
+      const s = seeds[i];
+      const y = 2.6 - ((s.y0 + t * s.speed) % 1) * 4.2;
+      dummy.position.set(s.x + Math.sin(t * 0.5 + i) * 0.08, y, s.z);
+      dummy.rotation.set(t * s.spin + i, t * s.spin * 0.7, i);
+      dummy.scale.setScalar(s.size);
       dummy.updateMatrix();
       beans.setMatrixAt(i, dummy.matrix);
     }

@@ -83,6 +83,8 @@
 @theme inline {
   /* Fonts (Plus Jakarta Sans is loaded with next/font in layout.tsx) */
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  /* Café home headlines: chunky display font (Arabic pages: Lalezar, see :lang(ar)). */
+  --font-display: var(--display-face), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display-lg: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-headline-md: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-body-lg: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
@@ -589,4 +591,23 @@
       }
     }
   }
+}
+
+/* Display face of the café home: Bagel Fat One, Lalezar for Arabic (Bagel has no Arabic). */
+:root {
+  --display-face: var(--font-bagel);
+}
+/* Any Arabic part of the page (the café site sets lang on its wrapper). */
+:lang(ar) {
+  --display-face: var(--font-lalezar);
+}
+
+/* Café home scroll story: captions start over the pinned stage (one screen up). */
+@utility stage-overlap {
+  margin-top: -100svh;
+}
+
+/* Phones: café-surface veil under text that sits over the hero cup (colour via --veil). */
+@utility caption-veil {
+  background-image: var(--veil);
 }
