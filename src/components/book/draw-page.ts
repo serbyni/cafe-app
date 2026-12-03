@@ -228,6 +228,15 @@ function drawContent(ctx: CanvasRenderingContext2D, page: PageSpec, o: DrawOptio
         ctx.fillText(l, start(ctx, rtl, inset), y);
         y += LINE.itemDesc;
       }
+      if (b.optionLines.length) {
+        y += 8;
+        ctx.fillStyle = p.onSurface;
+        ctx.font = font("itemOptions", ff);
+        for (const l of b.optionLines) {
+          ctx.fillText(l, start(ctx, rtl, inset), y);
+          y += LINE.itemOptions;
+        }
+      }
       if (b.item.tags.length) {
         ctx.font = font("itemTags", ff);
         let x = rtl ? PAGE_W - MARGIN - inset : MARGIN + inset;

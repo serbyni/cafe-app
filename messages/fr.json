@@ -63,7 +63,11 @@
     "soldOutNow": "Épuisé pour le moment",
     "close": "Fermer",
     "categories": "Catégories du menu",
-    "yourTable": "Votre table"
+    "yourTable": "Votre table",
+    "options": "Options",
+    "optionLine": "{group} : {choices}",
+    "optionSoldOut": "épuisé",
+    "optionsOnlyHint": "Demandez ces options au personnel en commandant."
   },
   "tags": {
     "popular": "Populaire",

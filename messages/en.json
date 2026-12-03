@@ -63,7 +63,11 @@
     "soldOutNow": "Sold out for now",
     "close": "Close",
     "categories": "Menu categories",
-    "yourTable": "Your table"
+    "yourTable": "Your table",
+    "options": "Options",
+    "optionLine": "{group}: {choices}",
+    "optionSoldOut": "sold out",
+    "optionsOnlyHint": "Ask the staff for these options when you order."
   },
   "tags": {
     "popular": "Popular",

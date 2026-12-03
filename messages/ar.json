@@ -63,7 +63,11 @@
     "soldOutNow": "نفد حاليًا",
     "close": "إغلاق",
     "categories": "أقسام القائمة",
-    "yourTable": "طاولتك"
+    "yourTable": "طاولتك",
+    "options": "الخيارات",
+    "optionLine": "{group}: {choices}",
+    "optionSoldOut": "نفد",
+    "optionsOnlyHint": "اطلب هذه الخيارات من الفريق عند الطلب."
   },
   "tags": {
     "popular": "الأكثر طلبًا",

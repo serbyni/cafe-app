@@ -257,6 +257,16 @@ export function MenuView({
                           {item.description}
                         </span>
                       ) : null}
+                      {item.options.length ? (
+                        <span
+                          dir="auto"
+                          className="flex items-center gap-xs text-caption text-on-surface-variant"
+                        >
+                          <Icon name="tune" className="text-icon-sm" />
+                          <span className="sr-only">{t("options")}:</span>
+                          {item.options.map((g) => g.name).join(" · ")}
+                        </span>
+                      ) : null}
                       {tagsOf(item).length ? (
                         <span className="mt-auto flex flex-wrap gap-xs">
                           {tagsOf(item).map((tag) => (
@@ -288,6 +298,56 @@ export function MenuView({
         onClose={() => setOpen(null)}
       />
     </div>
+  );
+}
+
+/**
+ * The item's options when they can't be chosen here (ordering off, closed, sold out): every
+ * group with its rule and every choice with its extra price, sold-out choices marked.
+ */
+function OptionsList({ item, currency }: { item: PublicMenuItem; currency: string }) {
+  const t = useTranslations("menu");
+  const to = useTranslations("order");
+  return (
+    <section aria-label={t("options")} className="flex flex-col gap-md pt-xs">
+      {item.options.map((g) => (
+        <div key={g.id} className="flex flex-col gap-xs">
+          <p className="flex items-center justify-between gap-sm">
+            <span className="font-semibold text-on-surface" dir="auto">
+              {g.name}
+            </span>
+            <span className="rounded-full bg-surface-container px-sm text-caption font-semibold text-on-surface-variant">
+              {g.min === 1
+                ? to("required")
+                : g.max === 1
+                  ? to("chooseOne")
+                  : to("chooseUpTo", { count: g.max })}
+            </span>
+          </p>
+          <ul className="flex flex-col divide-y divide-surface-container-high rounded-xl border border-surface-container-high">
+            {g.choices.map((ch) => (
+              <li
+                key={ch.id}
+                className={`flex items-center justify-between gap-sm px-md py-sm text-body-sm ${ch.isAvailable ? "text-on-surface" : "text-on-surface-variant"}`}
+              >
+                <span dir="auto">
+                  <span className={ch.isAvailable ? "" : "line-through"}>{ch.name}</span>
+                  {!ch.isAvailable ? <span className="ms-xs">({to("unavailable")})</span> : null}
+                </span>
+                {ch.price ? (
+                  <span className="shrink-0 tabular-nums" dir="ltr">
+                    +{formatPrice(ch.price, currency)}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {item.isAvailable ? (
+        <p className="text-caption text-on-surface-variant">{t("optionsOnlyHint")}</p>
+      ) : null}
+    </section>
   );
 }
 
@@ -380,6 +440,8 @@ function ItemSheet({
             ) : null}
             {canOrder && item.isAvailable ? (
               <ItemOrder key={item.id} item={item} currency={currency} c={c} onAdded={onClose} />
+            ) : item.options.length ? (
+              <OptionsList item={item} currency={currency} />
             ) : null}
           </div>
         </div>
