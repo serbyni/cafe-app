@@ -3,6 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { themeSeed } from "@/lib/cafes/theme";
 import { isCafeSlug } from "@/lib/routing/host";
 import { publicEnv } from "@/lib/env";
+import { occasionUrl } from "@/lib/occasions/assets";
+import { publicOccasionSchema, resolveAssets, type OccasionDecor } from "@/lib/occasions/schema";
 import { rpcPublic } from "@/lib/supabase/public";
 import { parseHours, parseWebsite, type OpeningDay, type Website } from "@/lib/website/schema";
 import { publicMenuSchema, type PublicMenu } from "@/lib/menu/public";
@@ -151,6 +153,25 @@ async function cachedMarketing(slug: string): Promise<PublicMarketing> {
   return parsed.success ? parsed.data : NO_MARKETING;
 }
 
+/** The café's occasion decorations today (its local date), or null. */
+async function cachedOccasion(slug: string): Promise<OccasionDecor | null> {
+  "use cache";
+  cacheTag(cafeTag(slug));
+  // A period starts or ends at midnight: refresh within minutes.
+  cacheLife("minutes");
+  const { data, error } = await rpcPublic("get_public_occasion", { p_slug: slug });
+  if (error) return null;
+  const parsed = publicOccasionSchema.safeParse(data);
+  if (!parsed.success || !parsed.data) return null;
+  const o = parsed.data;
+  return {
+    key: o.key,
+    greeting: o.greeting,
+    parts: o.parts,
+    assets: resolveAssets(o.assets, occasionUrl),
+  };
+}
+
 /** Result of a promo code check (preview: place_order checks it again). */
 export type PromoCheck =
   | { ok: true; code: string; discount: number; subtotal: number }
@@ -198,6 +219,12 @@ export class PublicCafesService {
   get(slug: string): Promise<PublicCafe | null> {
     if (!isCafeSlug(slug)) return Promise.resolve(null);
     return cachedPublicCafe(slug);
+  }
+
+  /** Seasonal decorations the café shows today (Ramadan, Christmas…), or null. */
+  occasion(slug: string): Promise<OccasionDecor | null> {
+    if (!isCafeSlug(slug)) return Promise.resolve(null);
+    return cachedOccasion(slug);
   }
 
   /** Marketing add-ons the café offers (promo codes, loyalty, wheel; sign-in if any). */

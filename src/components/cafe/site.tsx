@@ -1,3 +1,4 @@
+import { OccasionGarland } from "@/components/occasions/occasion-decor";
 import Link from "next/link";
 import { RewardsSheet } from "@/components/marketing/rewards-sheet";
 import { WheelSheet } from "@/components/marketing/wheel-sheet";
@@ -96,6 +97,7 @@ export async function SiteHeader({
           ) : null}
         </div>
       </div>
+      <OccasionGarland />
     </header>
   );
 }

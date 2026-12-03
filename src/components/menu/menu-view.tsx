@@ -9,6 +9,7 @@ import { tagsById, type PublicMenu, type PublicMenuItem, type ShownTag } from "@
 import { formatPrice } from "@/lib/menu/schema";
 import { useCart } from "@/components/order/cart-context";
 import { ItemOrder } from "@/components/order/item-order";
+import { OccasionCardBadge, useOccasionButton } from "@/components/occasions/occasion-decor";
 
 /*
  * Customer menu (phone-first): search, sticky category chips that follow the scroll, item cards
@@ -71,6 +72,7 @@ export function MenuView({
     setTimeout(() => setJustAdded((id) => (id === item.id ? null : id)), 1500);
   };
   const tt = useTranslations("tags");
+  const festive = useOccasionButton();
   const locale = useLocale();
   // The café's tags in the visitor's language (built-ins: the app's translation).
   const tagMap = useMemo(() => tagsById(menu, locale, (k) => tt(k)), [menu, locale, tt]);
@@ -204,12 +206,13 @@ export function MenuView({
             <ul className="flex flex-col gap-sm">
               {cat.items.map((item) => (
                 <li key={item.id} className="relative">
+                  <OccasionCardBadge className="-start-2 -top-3 h-12 w-12" />
                   {canOrder && cart && item.isAvailable ? (
                     <button
                       type="button"
                       onClick={() => quickAdd(item)}
                       aria-label={to("addName", { name: item.name })}
-                      className="absolute end-sm bottom-sm z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-sm"
+                      className={`absolute end-sm bottom-sm z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-sm ${festive}`}
                       style={{ backgroundColor: c.primary, color: c.onPrimary }}
                     >
                       <Icon

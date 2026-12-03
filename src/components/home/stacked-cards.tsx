@@ -4,6 +4,7 @@ import type { CafePalette } from "@/lib/cafes/theme";
 import type { WebsiteImage, WebsiteSection } from "@/lib/website/schema";
 import { AccentWords, sameText } from "./accent-words";
 import { Photo } from "./photo";
+import { OccasionCardBadge } from "@/components/occasions/occasion-decor";
 
 type HowItWorks = Extract<WebsiteSection, { type: "how_it_works" }>;
 
@@ -63,6 +64,7 @@ export async function StackedCards({
               className={`sticky ${STICK[i]} grid min-h-96 grid-cols-1 overflow-hidden rounded-3xl shadow-card-warm md:grid-cols-2`}
               style={{ backgroundColor: tone.bg, color: tone.fg }}
             >
+              <OccasionCardBadge className="end-md top-md h-16 w-16" />
               <div className="flex flex-col justify-center gap-sm p-lg md:p-xl">
                 <span
                   className="font-display text-hero leading-none tabular-nums"

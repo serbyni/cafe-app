@@ -17,6 +17,7 @@ import type { CafePalette } from "@/lib/cafes/theme";
 import { BookHint } from "./book-hint";
 import { BookScene, type BookState } from "./book-scene";
 import { canvasMeasure, drawPage } from "./draw-page";
+import { useOccasionPart } from "@/components/occasions/occasion-decor";
 
 export type BookLabels = {
   continued: string;
@@ -64,6 +65,7 @@ export default function MenuBook({
   const [failed, setFailed] = useState(false);
   const [full, setFull] = useState<"none" | "native" | "overlay">("none");
   const [hint, setHint] = useState(false);
+  const ornamentUrl = useOccasionPart("book")?.assets.book?.url ?? null;
   const reducedMotion = useMemo(
     () =>
       typeof window !== "undefined" &&
@@ -79,6 +81,7 @@ export default function MenuBook({
     let book: BookScene | null = null;
     const textures = new Map<number, THREE.CanvasTexture>();
     const images = new Map<string, HTMLImageElement>();
+    let ornament: HTMLImageElement | null = null;
 
     (async () => {
       const family = getComputedStyle(document.body).fontFamily || "sans-serif";
@@ -98,9 +101,21 @@ export default function MenuBook({
           rtl,
           images,
           labels: { continued: labels.continued },
+          ornament,
         });
         tex.needsUpdate = true;
       };
+      // Occasion ornament: drawn on every page once loaded.
+      if (ornamentUrl) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          ornament = img;
+          for (const [q, t] of textures) draw(q, t);
+          book?.refresh();
+        };
+        img.src = ornamentUrl;
+      }
       const photosOf = (p: number) =>
         pages[p]?.kind === "category"
           ? pages[p].blocks.map((b) => b.item.image).filter((x): x is string => !!x)
@@ -169,7 +184,7 @@ export default function MenuBook({
       for (const t of textures.values()) t.dispose();
       scene.current = null;
     };
-  }, [input, c, rtl, labels.continued, reducedMotion]);
+  }, [input, c, rtl, labels.continued, reducedMotion, ornamentUrl]);
 
   // Native fullscreen exits with Esc / the system gesture.
   useEffect(() => {

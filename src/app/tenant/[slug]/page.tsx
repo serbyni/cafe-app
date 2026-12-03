@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { SiteFooter, SiteHeader, SuspendedCafe } from "@/components/cafe/site";
 import { Wave, WebsiteSections } from "@/components/cafe/website-sections";
 import { FloatingCta } from "@/components/home/floating-cta";
+import { OccasionBanner } from "@/components/occasions/occasion-decor";
 import { Intro } from "@/components/home/intro";
 import { Marquee } from "@/components/home/marquee";
 import { StoryHero } from "@/components/home/story-hero";
@@ -93,6 +94,10 @@ async function CafeHome({ params }: { params: PageProps<"/tenant/[slug]">["param
       <Intro name={cafe.name} c={c} />
       <SiteHeader name={cafe.name} slug={slug} c={c} />
       <main className="flex-1">
+        <OccasionBanner
+          closeLabel={(await getTranslations("site"))("closeGreeting")}
+          className="mx-gutter mt-xl lg:mx-auto lg:max-w-5xl"
+        />
         <StoryHero
           hero={website.hero}
           c={c}
