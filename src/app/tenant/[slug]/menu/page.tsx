@@ -218,6 +218,7 @@ async function CafeMenu({
                 c={c}
                 tableLabel={table}
                 promo={!!marketing?.promo}
+                loyalty={!!marketing?.loyalty}
               />
             ) : null}
             {/* Room for the sticky "View order" bar. */}

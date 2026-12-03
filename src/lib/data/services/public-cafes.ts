@@ -15,6 +15,7 @@ import {
   type PublicTable,
 } from "@/lib/orders/schema";
 import { z } from "zod";
+import { myRewardsSchema, type MyRewards } from "@/lib/marketing/rewards";
 
 const orderingSchema = openingSchema.extend({ acceptingOrders: z.boolean() });
 export type Ordering = z.infer<typeof orderingSchema>;
@@ -237,6 +238,57 @@ export class PublicCafesService {
     return typeof email === "string" ? { email } : null;
   }
 
+  /** The signed-in customer's points, rewards and vouchers (null: not signed in). */
+  async rewards(slug: string, token: string | null): Promise<MyRewards | null> {
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
+    const { data, error } = await rpcPublic("get_my_rewards", { p_slug: slug, p_token: token });
+    if (error || !data) return null;
+    const parsed = myRewardsSchema.safeParse(data);
+    if (!parsed.success) {
+      console.error("[data] get_my_rewards: unexpected shape", parsed.error.issues.slice(0, 3));
+      return null;
+    }
+    return parsed.data;
+  }
+
+  /** Swaps points for a reward; "ok" | "not_enough" | "error". */
+  async redeem(
+    slug: string,
+    token: string,
+    rewardId: string,
+  ): Promise<"ok" | "not_enough" | "error"> {
+    const { error } = await rpcPublic("redeem_reward", {
+      p_slug: slug,
+      p_token: token,
+      p_reward: rewardId,
+    });
+    if (!error) return "ok";
+    return error.message?.includes("not_enough_points") ? "not_enough" : "error";
+  }
+
+  async leaveProgram(slug: string, token: string): Promise<void> {
+    await rpcPublic("leave_cafe_program", { p_slug: slug, p_token: token });
+  }
+
+  /** Discount of one of the customer's vouchers for this cart. */
+  async checkVoucher(
+    slug: string,
+    token: string,
+    voucherId: string,
+    items: { itemId: string; quantity: number; choices: string[] }[],
+  ): Promise<{ ok: true; discount: number } | { ok: false; reason: "not_found" | "item_missing" }> {
+    const { data, error } = await rpcPublic("check_voucher", {
+      p_slug: slug,
+      p_token: token,
+      p_voucher: voucherId,
+      p_items: items,
+    });
+    const r = data as { ok?: boolean; discount?: number | string; reason?: string } | null;
+    if (error || !r) return { ok: false, reason: "not_found" };
+    if (r.ok) return { ok: true, discount: Number(r.discount ?? 0) };
+    return { ok: false, reason: r.reason === "item_missing" ? "item_missing" : "not_found" };
+  }
+
   async customerSignOut(token: string): Promise<void> {
     await rpcPublic("customer_sign_out", { p_token: token });
   }
@@ -331,6 +383,7 @@ export class PublicCafesService {
     locale: string;
     promoCode?: string | null;
     customerToken?: string | null;
+    voucherId?: string | null;
   }): Promise<
     { ok: true; token: string; number: number } | { ok: false; code: string; detail?: string }
   > {
@@ -348,6 +401,7 @@ export class PublicCafesService {
       p_locale: input.locale,
       p_promo_code: input.promoCode ?? null,
       p_customer_token: input.customerToken ?? null,
+      p_voucher_id: input.voucherId ?? null,
     });
     if (error) {
       const e = error as { message: string; details?: string };
